@@ -9,20 +9,28 @@ import WorkspaceSettings from '../src/models/workspace-settings.model.js';
 
 const sampleObjectId = () => new mongoose.Types.ObjectId();
 
-test('Project model applies defaults and requires a name', () => {
+function hasValidationError(path) {
+  return (error) => {
+    assert.ok(error instanceof mongoose.Error.ValidationError);
+    assert.ok(error.errors[path]);
+    return true;
+  };
+}
+
+test('Project model applies defaults and requires a name', async () => {
   const project = new Project({ name: '  LinkVault  ' });
 
   assert.equal(project.name, 'LinkVault');
   assert.equal(project.isFavorite, false);
   assert.equal(project.deletedAt, null);
   assert.equal(project.color, '#3B82F6');
-  assert.equal(project.validateSync(), undefined);
+  await project.validate();
 
   const invalidProject = new Project({ description: 'Missing name' });
-  assert.ok(invalidProject.validateSync()?.errors.name);
+  await assert.rejects(invalidProject.validate(), hasValidationError('name'));
 });
 
-test('Folder model requires a project and supports project-root folders', () => {
+test('Folder model requires a project and supports project-root folders', async () => {
   const folder = new Folder({
     projectId: sampleObjectId(),
     name: '  Research  '
@@ -31,20 +39,20 @@ test('Folder model requires a project and supports project-root folders', () => 
   assert.equal(folder.name, 'Research');
   assert.equal(folder.parentFolderId, null);
   assert.deepEqual(folder.ancestorIds, []);
-  assert.equal(folder.validateSync(), undefined);
+  await folder.validate();
 
   const invalidFolder = new Folder({ name: 'Orphan folder' });
-  assert.ok(invalidFolder.validateSync()?.errors.projectId);
+  await assert.rejects(invalidFolder.validate(), hasValidationError('projectId'));
 });
 
-test('Resource model rejects unsupported resource types', () => {
+test('Resource model rejects unsupported resource types', async () => {
   const resource = new Resource({
     projectId: sampleObjectId(),
     type: 'VIDEO',
     title: 'Unsupported'
   });
 
-  assert.ok(resource.validateSync()?.errors.type);
+  await assert.rejects(resource.validate(), hasValidationError('type'));
 });
 
 test('Resource model rejects dangerous link schemes', async () => {
@@ -91,11 +99,11 @@ test('A ready uploaded file requires a private Blob pathname', async () => {
   });
 });
 
-test('Workspace settings default to the system theme', () => {
+test('Workspace settings default to the system theme', async () => {
   const settings = new WorkspaceSettings();
   assert.equal(settings.key, 'primary');
   assert.equal(settings.theme, 'system');
-  assert.equal(settings.validateSync(), undefined);
+  await settings.validate();
 });
 
 test('Models declare the expected collection indexes', () => {
