@@ -33,3 +33,25 @@ test('GET /api/projects is private and rejects unauthenticated requests', async 
   assert.equal(body.success, false);
   assert.equal(body.error.code, 'AUTHENTICATION_REQUIRED');
 });
+
+test('project creation, editing, favorites and deletion endpoints require authentication', async () => {
+  const projectId = '64b000000000000000000001';
+  const requests = [
+    { method: 'POST', path: '/api/projects', body: { name: 'Private project' } },
+    { method: 'PATCH', path: `/api/projects/${projectId}`, body: { name: 'Renamed project' } },
+    { method: 'PATCH', path: `/api/projects/${projectId}/favorite`, body: { isFavorite: true } },
+    { method: 'DELETE', path: `/api/projects/${projectId}` }
+  ];
+
+  for (const request of requests) {
+    const response = await fetch(`${baseUrl}${request.path}`, {
+      method: request.method,
+      headers: request.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: request.body ? JSON.stringify(request.body) : undefined
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 401, `${request.method} ${request.path} must stay private`);
+    assert.equal(body.error.code, 'AUTHENTICATION_REQUIRED');
+  }
+});

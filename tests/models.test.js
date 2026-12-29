@@ -99,10 +99,11 @@ test('A ready uploaded file requires a private Blob pathname', async () => {
   });
 });
 
-test('Workspace settings default to the system theme', async () => {
+test('Workspace settings default to the system theme and an unused project counter', async () => {
   const settings = new WorkspaceSettings();
   assert.equal(settings.key, 'primary');
   assert.equal(settings.theme, 'system');
+  assert.equal(settings.lastProjectNumber, 0);
   await settings.validate();
 });
 
