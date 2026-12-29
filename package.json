@@ -1,6 +1,6 @@
 {
   "name": "project-vault",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A private, single-owner project and knowledge management workspace.",
@@ -12,11 +12,14 @@
     "start": "node src/server.js",
     "check": "node scripts/check-environment.js",
     "test": "node --test",
-    "db:indexes": "node scripts/create-database-indexes.js"
+    "db:indexes": "node scripts/create-database-indexes.js",
+    "auth:pin-hash": "node scripts/generate-pin-hash.js",
+    "auth:session-secret": "node scripts/generate-session-secret.js"
   },
   "dependencies": {
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "express-session": "^1.19.0",
     "helmet": "^8.1.0",
     "mongoose": "^9.13.7",
     "morgan": "^1.10.1"

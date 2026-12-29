@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eef1f2">
+  <meta name="description" content="Private PIN access to Project Vault.">
+  <title>Unlock Project Vault</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand" aria-hidden="true">V.</div>
+      <p class="auth-eyebrow">YOUR PRIVATE WORKSPACE</p>
+      <h1 id="auth-title">Welcome back.</h1>
+      <p class="auth-copy">Your projects, ideas and resources are waiting.</p>
+
+      <form id="unlock-form" novalidate>
+        <label class="pin-label" for="pin-input">Enter your workspace PIN</label>
+        <div class="pin-input-wrap">
+          <input
+            id="pin-input"
+            name="pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="current-password"
+            pattern="[0-9]*"
+            minlength="6"
+            maxlength="12"
+            placeholder="••••••"
+            aria-describedby="pin-hint auth-message"
+            required
+          >
+          <button class="visibility-button" id="toggle-visibility" type="button" aria-label="Show PIN">Show</button>
+        </div>
+        <p class="pin-hint" id="pin-hint">Your PIN must contain 6 to 12 digits.</p>
+        <p class="auth-message" id="auth-message" role="alert" aria-live="polite"></p>
+        <button class="unlock-button" id="unlock-button" type="submit">
+          <span class="button-label">Unlock workspace</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+      <p class="auth-footnote"><span class="secure-dot"></span> Private access · Secure session</p>
+    </section>
+    <footer class="auth-footer">PROJECT VAULT <span>·</span> EVERY PROJECT. EVERY RESOURCE. ONE WORKSPACE.</footer>
+  </main>
+</body>
+</html>

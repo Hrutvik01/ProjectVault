@@ -1,0 +1,197 @@
+:root {
+  color-scheme: light;
+  --auth-ink: #20272d;
+  --auth-muted: #77818a;
+  --auth-line: rgba(39, 51, 61, .12);
+  --auth-surface: rgba(255, 255, 255, .84);
+  --auth-shadow: 0 30px 90px rgba(37, 48, 58, .10), 0 5px 18px rgba(37, 48, 58, .04);
+}
+
+* { box-sizing: border-box; }
+
+.auth-page,
+.workspace-page {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--auth-ink);
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(255,255,255,.95), transparent 38%),
+    radial-gradient(ellipse at 82% 84%, rgba(213,222,228,.68), transparent 35%),
+    #eef1f2;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 28px;
+  padding: 40px 20px 24px;
+}
+
+.auth-card {
+  width: min(100%, 448px);
+  padding: clamp(30px, 6vw, 54px);
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 30px;
+  background: var(--auth-surface);
+  box-shadow: var(--auth-shadow);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.auth-brand {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: white;
+  background: linear-gradient(145deg, #3c4b56, #1e2931);
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.08em;
+  box-shadow: 0 8px 18px rgba(35,48,59,.18);
+}
+
+.auth-eyebrow {
+  margin: 28px 0 10px;
+  color: #87929a;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .19em;
+}
+
+.auth-card h1,
+.workspace-placeholder h1 {
+  margin: 0;
+  font-size: clamp(34px, 7vw, 43px);
+  line-height: 1.08;
+  letter-spacing: -.055em;
+  font-weight: 680;
+}
+
+.auth-copy {
+  max-width: 340px;
+  margin: 14px 0 30px;
+  color: var(--auth-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.pin-label {
+  display: block;
+  margin-bottom: 9px;
+  color: #3c4851;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pin-input-wrap { position: relative; }
+
+#pin-input {
+  width: 100%;
+  height: 58px;
+  padding: 0 72px 0 18px;
+  border: 1px solid var(--auth-line);
+  border-radius: 15px;
+  outline: none;
+  color: var(--auth-ink);
+  background: rgba(247,249,250,.9);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .24em;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+#pin-input:focus {
+  border-color: rgba(80,112,133,.55);
+  background: white;
+  box-shadow: 0 0 0 4px rgba(91,126,148,.10);
+}
+
+#pin-input::placeholder { color: #b7c0c6; letter-spacing: .22em; }
+
+.visibility-button {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 7px 8px;
+  color: #697680;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pin-hint { margin: 8px 0 0; color: #9aa3aa; font-size: 11px; }
+.auth-message { min-height: 18px; margin: 11px 0 0; color: #b34e4e; font-size: 12px; line-height: 1.45; }
+.auth-message:empty { display: block; }
+
+.unlock-button {
+  width: 100%;
+  height: 54px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 9px;
+  padding: 0 18px 0 20px;
+  border: 0;
+  border-radius: 15px;
+  color: white;
+  background: #27343d;
+  box-shadow: 0 10px 22px rgba(39,52,61,.16);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.unlock-button:hover { transform: translateY(-1px); background: #34444f; box-shadow: 0 13px 26px rgba(39,52,61,.2); }
+.unlock-button:disabled { cursor: wait; opacity: .68; transform: none; }
+.button-arrow { font-size: 20px; font-weight: 400; }
+
+.auth-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 25px 0 0;
+  color: #89949b;
+  font-size: 10px;
+}
+.secure-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #55a77b; box-shadow: 0 0 0 3px rgba(85,167,123,.12); }
+.auth-footer { color: #9aa4aa; font-size: 9px; letter-spacing: .14em; text-align: center; }
+.auth-footer span { padding: 0 5px; }
+
+.workspace-shell { width: min(1100px, 100%); min-height: 100vh; margin: 0 auto; padding: 28px clamp(18px, 4vw, 54px); }
+.workspace-topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.workspace-logo { display: inline-flex; align-items: center; gap: 10px; color: #34424b; font-weight: 700; text-decoration: none; }
+.workspace-logo span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: white; background: #27343d; font-size: 15px; }
+.logout-button { border: 1px solid var(--auth-line); border-radius: 999px; padding: 10px 15px; color: #485660; background: rgba(255,255,255,.66); font: inherit; font-size: 12px; cursor: pointer; }
+.logout-button:hover { background: white; }
+.workspace-placeholder { min-height: calc(100vh - 130px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: 630px; margin: 0 auto; }
+.workspace-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; color: #408a64; background: #e4f2e9; font-size: 23px; }
+.workspace-placeholder .auth-eyebrow { margin-top: 26px; }
+.workspace-placeholder .auth-copy { max-width: 540px; }
+.phase-note { display: flex; align-items: center; gap: 10px; border: 1px solid rgba(39,51,61,.1); border-radius: 999px; padding: 11px 15px; color: #67747c; background: rgba(255,255,255,.64); font-size: 12px; }
+
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(72,132,166,.42); outline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .auth-shell { padding: 22px 14px; gap: 20px; }
+  .auth-card { padding: 30px 24px; border-radius: 24px; }
+  .auth-footer { max-width: 280px; line-height: 1.8; }
+  .workspace-topbar { align-items: flex-start; }
+  .logout-button { padding: 9px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

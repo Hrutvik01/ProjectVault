@@ -4,21 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eef1f2">
-  <meta name="description" content="Project Vault — Every Project. Every Resource. One Workspace.">
-  <title>Project Vault</title>
+  <meta name="description" content="Your private Project Vault workspace.">
+  <title>Project Vault — Workspace</title>
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/auth.css">
+  <script type="module" src="/js/workspace.js"></script>
 </head>
-<body>
-  <main class="foundation-shell">
-    <div class="brand-mark" aria-hidden="true">V.</div>
-    <p class="eyebrow">PROJECT VAULT · FOUNDATION</p>
-    <h1>Your workspace foundation is ready.</h1>
-    <p class="description">
-      The Phase 1 application server is running. The approved dashboard and project
-      workspace will be implemented in their scheduled phases.
-    </p>
-    <div class="status"><span class="status-dot"></span> Local application is online</div>
-    <a class="health-link" href="/api/health">Check API health <span aria-hidden="true">↗</span></a>
+<body class="workspace-page">
+  <main class="workspace-shell">
+    <header class="workspace-topbar">
+      <a class="workspace-logo" href="/" aria-label="Project Vault home"><span>V.</span> Project Vault</a>
+      <button class="logout-button" id="logout-button" type="button">Lock workspace <span aria-hidden="true">↗</span></button>
+    </header>
+    <section class="workspace-placeholder">
+      <div class="workspace-icon" aria-hidden="true">✓</div>
+      <p class="auth-eyebrow">PRIVATE WORKSPACE</p>
+      <h1>Your workspace is unlocked.</h1>
+      <p class="auth-copy">PIN authentication and your secure session are active. Your numbered project dashboard and folder experience will arrive in the upcoming UI and project-management phases.</p>
+      <div class="phase-note"><span class="secure-dot"></span> Secure session active</div>
+    </section>
   </main>
 </body>
 </html>

@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 import healthRoutes from './routes/health.routes.js';
 import databaseHealthRoutes from './routes/database-health.routes.js';
+import authRoutes from './routes/auth.routes.js';
+import { createSessionMiddleware } from './security/session.js';
+import { csrfProtection } from './middleware/csrf.js';
+import { requireAuth } from './middleware/require-auth.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 
@@ -17,7 +21,6 @@ const publicDirectory = path.resolve(currentDirectory, '../public');
 export function createApp() {
   const app = express();
 
-  // Vercel runs behind a trusted proxy. Local development remains unchanged.
   if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
   }
@@ -26,20 +29,43 @@ export function createApp() {
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+  app.use(createSessionMiddleware());
 
-  // Avoid logging query strings or request bodies, which may contain sensitive data.
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan(':method :status :response-time ms'));
   }
 
-  // Vercel serves public/ through its CDN. This middleware also serves it locally.
-  app.use(express.static(publicDirectory, { index: 'index.html' }));
+  // Only static assets are public. HTML documents are sent through explicit routes.
+  app.use('/css', express.static(path.join(publicDirectory, 'css'), { fallthrough: false }));
+  app.use('/js', express.static(path.join(publicDirectory, 'js'), { fallthrough: false }));
+  app.use('/assets', express.static(path.join(publicDirectory, 'assets'), { fallthrough: false }));
 
-  app.use('/api', healthRoutes);
-  app.use('/api', databaseHealthRoutes);
+  // Public deployment health endpoint. Keep this before private API middleware.
   app.get('/healthz', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  // Public health and authentication endpoints.
+  app.use('/api', healthRoutes);
+  app.use('/api', databaseHealthRoutes);
+  app.use('/api/auth', authRoutes);
+
+  app.get('/login', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(publicDirectory, 'login.html'));
+  });
+
+  app.get(['/','/index.html'], (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (req.session?.authenticated !== true) {
+      return res.redirect(302, '/login');
+    }
+    return res.sendFile(path.join(publicDirectory, 'index.html'));
+  });
+
+  // Every subsequent API route is private and must carry the session CSRF token
+  // for state-changing requests. Mount project/folder/resource routes after this.
+  app.use('/api', requireAuth, csrfProtection);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
