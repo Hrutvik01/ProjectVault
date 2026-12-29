@@ -11,6 +11,8 @@ import databaseHealthRoutes from './routes/database-health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import projectsRoutes from './routes/projects.routes.js';
 import foldersRoutes from './routes/folders.routes.js';
+import documentsRoutes from './routes/documents.routes.js';
+import recentDocumentsRoutes from './routes/recent-documents.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -63,6 +65,8 @@ export function createApp() {
   app.use('/api', requireAuth, csrfProtection);
   app.use('/api/projects', projectsRoutes);
   app.use('/api/projects/:projectId/folders', foldersRoutes);
+  app.use('/api/projects', documentsRoutes);
+  app.use('/api/documents/recent', recentDocumentsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

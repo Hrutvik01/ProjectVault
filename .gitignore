@@ -32,3 +32,5 @@ test-results/
 
 .vercel
 .env*
+
+.env.vercel.local

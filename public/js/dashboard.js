@@ -161,9 +161,28 @@ function addCard() {
   return `<button class="add-card" id="addProject" type="button"><span class="add-plus">＋</span><strong>Create a project</strong><small>Start with a new project folder</small></button>`;
 }
 
-function renderRecentPanel() {
-  if (recentList) {
-    recentList.innerHTML = '<div class="empty">Your recently added resources will appear here once document, image, link, chat and note storage is enabled.</div>';
+async function renderRecentPanel() {
+  if (!recentList) return;
+  try {
+    const response = await fetch('/api/documents/recent', {
+      credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+    });
+    const data = await readJson(response);
+    const rows = Array.isArray(data.documents) ? data.documents : [];
+    recentList.innerHTML = rows.length ? rows.map((document) => `
+      <button class="resource-row recent-document-row" type="button" data-recent-document="${escapeHtml(document.projectId)}">
+        <span class="resource-icon">▤</span>
+        <span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} · ${escapeHtml(document.fileName)}</span></span>
+        <span class="resource-tag">DOC</span>
+      </button>`).join('') : '<div class="empty">Your recently added documents will appear here.</div>';
+    recentList.querySelectorAll('[data-recent-document]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const project = projects.find((item) => item.id === button.dataset.recentDocument);
+        if (project) { await openProjectWorkspace(project); await showProjectCategory(project, 'documents'); }
+      });
+    });
+  } catch {
+    recentList.innerHTML = '<div class="empty">Recently added documents are temporarily unavailable.</div>';
   }
 }
 
@@ -185,8 +204,9 @@ function render() {
     projectCount.textContent = `${visible.length} favorites`;
   } else {
     sectionTitle.textContent = 'Recently added';
-    projectGrid.innerHTML = '<div class="empty-projects"><strong>No resources have been added yet.</strong>Recently added documents, images, links, AI chat references and notes will appear here when resource management is enabled.</div>';
-    projectCount.textContent = 'Recent resources';
+    projectGrid.innerHTML = '<div class="empty-projects"><strong>Loading recent documents…</strong>Your latest saved documents will appear here.</div>';
+    projectCount.textContent = 'Recent documents';
+    loadRecentDocumentCards();
   }
   projectGrid.setAttribute('aria-busy', 'false');
   document.querySelectorAll('[data-view]').forEach((button) => {
@@ -385,20 +405,25 @@ async function openProjectWorkspace(project) {
   modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
   modalRoot.querySelectorAll('[data-new-folder]').forEach((button) => button.addEventListener('click', () => openFolderManager(project, null)));
   modalRoot.querySelector('[data-edit-project]').addEventListener('click', () => openProjectForm('edit', project));
-  modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => showToast('Resource creation will be connected in the upcoming resource phases.'));
+  modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => openDocumentUpload(project));
   modalRoot.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => showProjectCategory(project, button.dataset.category)));
   try {
-    const data = await fetchFolders(project, null);
+    const [folderData, documentData] = await Promise.all([
+      fetchFolders(project, null),
+      fetchProjectDocuments(project).catch(() => ({ documents: [] }))
+    ]);
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
-    if (chipContainer) chipContainer.innerHTML = projectFolderChips(project, data.folders || []);
+    if (chipContainer) chipContainer.innerHTML = projectFolderChips(project, folderData.folders || []);
     chipContainer?.querySelectorAll('[data-open-folder]').forEach((button) => button.addEventListener('click', () => openFolderManager(project, button.dataset.openFolder)));
+    const documentCount = modalRoot.querySelector('[data-category="documents"] .type-count');
+    if (documentCount) documentCount.textContent = String((documentData.documents || []).length);
   } catch (error) {
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = `<span class="subfolder-empty">${escapeHtml(error.message || 'Folders could not be loaded.')}</span>`;
   }
 }
 
-function showProjectCategory(project, categoryId) {
+async function showProjectCategory(project, categoryId) {
   const type = TYPES.find((item) => item.id === categoryId);
   if (!type) return;
   const home = modalRoot.querySelector('#categoryHome');
@@ -406,12 +431,295 @@ function showProjectCategory(project, categoryId) {
   if (!home || !view) return;
   home.style.display = 'none';
   view.classList.add('active');
+
+  if (categoryId === 'documents') {
+    await showDocumentsCategory(project, type, view, home);
+    return;
+  }
+
   view.innerHTML = `
     <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
     <div class="category-head"><div class="category-heading"><span class="type-symbol" style="--tone:${type.tone};--soft:${type.soft};background:${type.soft};color:${type.tone}">${type.icon}</span><div><h3>${type.name}</h3><p>${type.desc}</p></div></div><div><button class="btn dark small" type="button" data-add-resource>＋ Add ${type.name === 'AI Chats' ? 'chat' : type.name.slice(0, -1).toLowerCase()}</button></div></div>
-    <div class="item-list"><div class="item-empty"><strong>No ${type.name.toLowerCase()} yet</strong>${type.name} saved to this project will appear here when resource management is enabled.<br><br>The project workspace and category layout are ready; this category’s storage is being added in its dedicated phase.</div></div>`;
+    <div class="item-list"><div class="item-empty"><strong>No ${type.name.toLowerCase()} yet</strong>${type.name} storage will be connected in its dedicated phase.</div></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-add-resource]').addEventListener('click', () => showToast('This resource type is coming in its dedicated phase.'));
+}
+
+function projectDocumentsUrl(project) {
+  return `/api/projects/${encodeURIComponent(project.id)}/documents`;
+}
+
+async function fetchProjectDocuments(project) {
+  const response = await fetch(`${projectDocumentsUrl(project)}?folderId=all`, {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+  });
+  return readJson(response);
+}
+
+function formatDocumentSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function showDocumentsCategory(project, type, view, home) {
+  view.innerHTML = `
+    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${type.icon}</span><div><h3>Documents</h3><p>PDF, DOCX and TXT documents saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-document>＋ Upload document</button></div></div>
+    <div class="document-list-status">Loading your documents…</div><div class="item-list document-list" id="documentList"></div>`;
+  view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
+  view.querySelector('[data-upload-document]').addEventListener('click', () => openDocumentUpload(project));
+
+  try {
+    const data = await fetchProjectDocuments(project);
+    const documents = Array.isArray(data.documents) ? data.documents : [];
+    const status = view.querySelector('.document-list-status');
+    const list = view.querySelector('#documentList');
+    if (!status || !list) return;
+    status.textContent = `${data.totalDocuments ?? documents.length} saved document${(data.totalDocuments ?? documents.length) === 1 ? '' : 's'}`;
+    list.classList.add('document-card-grid');
+    list.innerHTML = documents.length ? documents.map((document) => {
+      const baseUrl = `${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`;
+      const extension = String(document.fileName || '').split('.').pop().toUpperCase();
+      const kind = ['PDF', 'DOCX', 'TXT'].includes(extension) ? extension : 'FILE';
+      const folderLabel = document.folderPath ? document.folderPath : 'Project root';
+      const description = document.description || 'No description added yet.';
+      return `<article class="document-library-card">
+        <button class="document-card-preview" type="button" data-document-preview="${escapeHtml(document.id)}" aria-label="Preview ${escapeHtml(document.title)}">
+          <span class="document-card-cover document-cover-${kind.toLowerCase()}">
+            <span class="document-cover-sheet"><span>${kind}</span><i></i><i></i><i></i></span>
+            <span class="document-cover-side"><span class="document-cover-label">PROJECT DOCUMENT</span><span class="document-cover-hint">Click to preview ↗</span></span>
+            <span class="document-cover-size">${formatDocumentSize(document.fileSize)}</span>
+          </span>
+          <span class="document-card-copy">
+            <span class="document-card-title">${escapeHtml(document.title)}</span>
+            <span class="document-card-description">${escapeHtml(description)}</span>
+            <span class="document-card-filename"><span class="document-filename-label">FILE</span>${escapeHtml(document.fileName)}</span>
+            <span class="document-card-location">▱ ${escapeHtml(folderLabel)}</span>
+          </span>
+        </button>
+        <div class="document-card-actions">
+          <a class="document-card-download" href="${baseUrl}/download" download>↓ Download</a>
+          <button class="document-card-delete" type="button" data-document-delete="${escapeHtml(document.id)}">× <span>Delete</span></button>
+        </div>
+      </article>`;
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No documents yet</strong>Upload a PDF, DOCX or TXT file to start this project’s document library.</div>';
+
+    list.querySelectorAll('[data-document-preview]').forEach((button) => button.addEventListener('click', () => {
+      const document = documents.find((item) => item.id === button.dataset.documentPreview);
+      if (document) openDocumentPreview(project, document);
+    }));
+    list.querySelectorAll('[data-document-delete]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const document = documents.find((item) => item.id === button.dataset.documentDelete);
+      if (document) openDocumentDelete(project, document);
+    }));
+  } catch (error) {
+    const list = view.querySelector('#documentList');
+    const status = view.querySelector('.document-list-status');
+    if (status) status.textContent = 'Documents unavailable';
+    if (list) list.innerHTML = `<div class="item-empty"><strong>Documents could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
+}
+
+function uploadRawDocument(url, file, csrfToken, progressCallback) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', url, true);
+    request.withCredentials = true;
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.setRequestHeader('X-CSRF-Token', csrfToken);
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) progressCallback(Math.round((event.loaded / event.total) * 100));
+    });
+    request.addEventListener('load', () => {
+      let body;
+      try { body = JSON.parse(request.responseText); } catch { body = null; }
+      if (request.status === 401) {
+        window.location.replace('/login');
+        reject(new Error('Your workspace session has expired.'));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300 || body?.success !== true) {
+        reject(new Error(body?.error?.message || 'The document could not be uploaded.'));
+        return;
+      }
+      resolve(body.data || {});
+    });
+    request.addEventListener('error', () => reject(new Error('The upload connection was interrupted.')));
+    request.addEventListener('abort', () => reject(new Error('The upload was cancelled.')));
+    request.send(file);
+  });
+}
+
+async function openDocumentUpload(project) {
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentUploadTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　DOCUMENTS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="documentUploadTitle" style="margin-top:18px">Upload a document</div><div class="modal-project-desc">Add a PDF, DOCX or TXT document to your private project library.</div></header>
+      <div class="modal-body"><form class="form-grid" id="documentUploadForm">
+        <div class="field"><label for="documentFile">DOCUMENT FILE</label><input id="documentFile" name="file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required><small class="document-field-hint">PDF, DOCX or TXT · maximum 4 MB</small></div>
+        <div class="field"><label for="documentTitle">DOCUMENT TITLE</label><input id="documentTitle" name="title" maxlength="200" required placeholder="e.g. Project requirements"></div>
+        <div class="field"><label for="documentDescription">DESCRIPTION (OPTIONAL)</label><textarea id="documentDescription" name="description" maxlength="2000" placeholder="Add useful context for later…"></textarea></div>
+        <div class="field"><label for="documentFolder">SAVE INSIDE</label><select id="documentFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="document-upload-progress" id="documentUploadProgress" hidden><div class="document-progress-track"><span id="documentProgressBar"></span></div><span id="documentProgressText">Preparing upload…</span></div>
+        <div class="form-error" id="documentUploadError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Upload document</button></div>
+      </form></div>
+    </section></div>`, '#documentFile');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#documentUploadForm');
+  const fileInput = form.elements.file;
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const title = file.name.replace(/\.[^.]+$/, '').trim();
+    if (!form.elements.title.value.trim()) form.elements.title.value = title;
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = fileInput.files?.[0];
+    const error = modalRoot.querySelector('#documentUploadError');
+    const submit = form.querySelector('[type="submit"]');
+    const progress = modalRoot.querySelector('#documentUploadProgress');
+    const progressBar = modalRoot.querySelector('#documentProgressBar');
+    const progressText = modalRoot.querySelector('#documentProgressText');
+    error.hidden = true;
+    if (!file) { error.textContent = 'Choose a document file.'; error.hidden = false; return; }
+    if (file.size > 4 * 1024 * 1024) { error.textContent = 'Documents must be 4 MB or smaller.'; error.hidden = false; return; }
+    if (!/\.(pdf|docx|txt)$/i.test(file.name)) { error.textContent = 'Only PDF, DOCX and TXT files are supported.'; error.hidden = false; return; }
+    if (!form.elements.title.value.trim()) { error.textContent = 'Enter a document title.'; error.hidden = false; return; }
+
+    submit.disabled = true; submit.textContent = 'Uploading…';
+    fileInput.disabled = true; progress.hidden = false;
+    try {
+      const params = new URLSearchParams({
+        filename: file.name,
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        folderId: form.elements.folderId.value || 'root'
+      });
+      const csrfToken = await getCsrfToken();
+      await uploadRawDocument(`${projectDocumentsUrl(project)}?${params.toString()}`, file, csrfToken, (percentage) => {
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = `Uploading · ${percentage}%`;
+      });
+      progressBar.style.width = '100%'; progressText.textContent = 'Document saved';
+      closeModal();
+      showToast('Document uploaded successfully.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'documents');
+    } catch (uploadError) {
+      error.textContent = uploadError.message || 'The document could not be uploaded.';
+      error.hidden = false; submit.disabled = false; submit.textContent = 'Upload document'; fileInput.disabled = false;
+      progressText.textContent = 'Upload failed';
+    }
+  });
+}
+
+function openDocumentPreview(project, document) {
+  const baseUrl = `${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`;
+  const previewUrl = `${baseUrl}/preview`;
+  const downloadUrl = `${baseUrl}/download`;
+  const extension = String(document.fileName || '').split('.').pop().toUpperCase();
+  const docxNote = extension === 'DOCX'
+    ? 'This preview shows the document text. Download the original DOCX to retain its full formatting.'
+    : 'Private preview · Only you can access this document.';
+
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop>
+      <section class="project-modal document-preview-modal" role="dialog" aria-modal="true" aria-labelledby="documentPreviewTitle">
+        <header class="modal-hero document-preview-hero">
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　DOCUMENTS　/　PREVIEW</div><button class="close-btn" id="closeDocumentPreview" type="button" data-modal-close aria-label="Close preview">×</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="documentPreviewTitle">${escapeHtml(document.title)}</div><div class="modal-project-desc">${escapeHtml(document.fileName)} · ${formatDocumentSize(document.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'FILE')}</span></div>
+          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>↓ Download original</a><button class="btn light small" id="editPreviewDocument" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewDocument" type="button">Delete</button></div>
+        </header>
+        <div class="modal-body document-preview-body">
+          <iframe class="document-preview-frame" src="${previewUrl}" title="Preview of ${escapeHtml(document.fileName)}" referrerpolicy="no-referrer"></iframe>
+          <p class="document-preview-note">${docxNote}</p>
+        </div>
+      </section>
+    </div>`, '#closeDocumentPreview');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#editPreviewDocument').addEventListener('click', () => openDocumentEdit(project, document));
+  modalRoot.querySelector('#deletePreviewDocument').addEventListener('click', () => openDocumentDelete(project, document));
+}
+
+function openDocumentEdit(project, document) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentEditTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">DOCUMENT DETAILS</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="documentEditTitle" style="margin-top:18px">Edit document</div><div class="modal-project-desc">${escapeHtml(document.fileName)}</div></header>
+      <div class="modal-body"><form id="documentEditForm" class="form-grid"><div class="field"><label for="documentEditName">TITLE</label><input id="documentEditName" name="title" maxlength="200" required value="${escapeHtml(document.title)}"></div><div class="field"><label for="documentEditDescription">DESCRIPTION</label><textarea id="documentEditDescription" name="description" maxlength="2000">${escapeHtml(document.description || '')}</textarea></div><div class="form-error" id="documentEditError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Save changes</button></div></form></div>
+    </section></div>`, '#documentEditName');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#documentEditForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget; const submit = form.querySelector('[type="submit"]'); const error = modalRoot.querySelector('#documentEditError');
+    submit.disabled = true; submit.textContent = 'Saving…'; error.hidden = true;
+    try {
+      await sendMutation(`${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`, 'PATCH', {
+        title: form.elements.title.value, description: form.elements.description.value
+      });
+      closeModal(); showToast('Document details updated.');
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject); await showProjectCategory(latestProject, 'documents');
+    } catch (saveError) {
+      error.textContent = saveError.message || 'Document details could not be saved.'; error.hidden = false; submit.disabled = false; submit.textContent = 'Save changes';
+    }
+  });
+}
+
+function openDocumentDelete(project, document) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentDeleteTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE DOCUMENT</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="documentDeleteTitle" style="margin-top:18px">Move this document out?</div><div class="modal-project-desc">${escapeHtml(document.title)}</div></header>
+      <div class="modal-body"><p class="item-empty">This is a soft delete. The private original file is retained for future recovery.</p><div class="form-error" id="documentDeleteError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmDocumentDelete" type="button">Move to deleted</button></div></div>
+    </section></div>`, '#confirmDocumentDelete');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#confirmDocumentDelete').addEventListener('click', async (event) => {
+    const button = event.currentTarget; const error = modalRoot.querySelector('#documentDeleteError');
+    button.disabled = true; button.textContent = 'Removing…'; error.hidden = true;
+    try {
+      await sendMutation(`${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`, 'DELETE');
+      closeModal(); showToast('Document moved to deleted items.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject); await showProjectCategory(latestProject, 'documents');
+    } catch (deleteError) {
+      error.textContent = deleteError.message || 'Document could not be removed.'; error.hidden = false; button.disabled = false; button.textContent = 'Move to deleted';
+    }
+  });
+}
+
+async function loadRecentDocumentCards() {
+  try {
+    const response = await fetch('/api/documents/recent', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+    const data = await readJson(response);
+    const rows = Array.isArray(data.documents) ? data.documents : [];
+    projectGrid.innerHTML = rows.length ? `<section class="panel recent-view-panel"><div class="panel-head"><div class="panel-title">Recently added documents</div><span class="muted">${rows.length} latest</span></div>${rows.map((document) => `<button class="resource-row" type="button" data-recent-project="${escapeHtml(document.projectId)}"><span class="resource-icon">▤</span><span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} · ${escapeHtml(document.fileName)}</span></span><span class="resource-tag">DOC</span></button>`).join('')}</section>` : '<div class="empty-projects"><strong>No recent documents yet.</strong>Upload a document from a project workspace and it will appear here.</div>';
+    projectGrid.querySelectorAll('[data-recent-project]').forEach((button) => button.addEventListener('click', async () => {
+      const project = projects.find((item) => item.id === button.dataset.recentProject);
+      if (project) { await openProjectWorkspace(project); await showProjectCategory(project, 'documents'); }
+    }));
+  } catch (error) {
+    projectGrid.innerHTML = `<div class="empty-projects"><strong>Recent documents unavailable.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
 }
 
 function folderBreadcrumbs(project, crumbs) {

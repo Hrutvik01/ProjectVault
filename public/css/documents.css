@@ -1,0 +1,205 @@
+/* Project Vault · Phase 9 document library additions. Keeps the supplied reference UI geometry. */
+.document-list-status {
+  margin: 0 0 10px;
+  color: #8b979d;
+  font-size: 9px;
+}
+.document-list { gap: 9px; }
+.document-card { align-items: center; min-width: 0; padding: 12px 13px; }
+.document-file-icon { color: #d45e64; background: #fae8e9; }
+.document-copy { flex: 1; min-width: 0; }
+.document-copy .item-title { overflow-wrap: anywhere; }
+.document-copy .item-description { line-height: 1.5; }
+.document-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; }
+.document-actions .btn { height: 30px; padding: 0 10px; font-size: 9px; }
+.document-icon-action { width: 29px; height: 29px; border: 0; border-radius: 9px; color: #65747b; background: #eef2f3; font-size: 13px; }
+.document-icon-action:hover { background: #e1e9ec; }
+.document-icon-action.danger { color: #b65353; }
+.document-field-hint { color: #929da2; font-size: 9px; }
+.document-upload-progress { display: grid; gap: 7px; color: #75838a; font-size: 9px; }
+.document-upload-progress[hidden] { display: none; }
+.document-progress-track { height: 7px; overflow: hidden; border-radius: 999px; background: #e8eef0; }
+.document-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8aa7b0,#3f6877); transition: width .15s ease; }
+.recent-document-row { cursor: pointer; text-align: left; }
+.recent-document-row:hover { background: #f7f9fa; }
+.recent-view-panel { grid-column: 1/-1; }
+
+:root[data-theme="dark"] .document-card,
+:root[data-theme="dark"] .recent-document-row { background: #283238; border-color: #445159; }
+:root[data-theme="dark"] .document-icon-action { color: #d3dde1; background: #354249; }
+:root[data-theme="dark"] .document-field-hint,
+:root[data-theme="dark"] .document-list-status { color: #aab7bd; }
+:root[data-theme="dark"] .document-progress-track { background: #3b494f; }
+
+@media (max-width: 700px) {
+  .document-card { align-items: flex-start; flex-wrap: wrap; }
+  .document-copy { min-width: calc(100% - 55px); }
+  .document-actions { width: 100%; margin-left: 45px; justify-content: flex-start; flex-wrap: wrap; }
+}
+
+
+/* Compact document cover cards: file details stay visible and the card body opens preview. */
+.document-card-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  align-items: stretch;
+  gap: 13px;
+}
+.document-library-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 9px;
+  border: 1px solid #e1e8ea;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff 0%, #f8fafb 100%);
+  box-shadow: 0 7px 18px rgba(39, 57, 67, .055), inset 0 1px #fff;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.document-library-card:hover {
+  transform: translateY(-3px);
+  border-color: #cbd7dc;
+  box-shadow: 0 14px 25px rgba(39, 57, 67, .11), inset 0 1px #fff;
+}
+.document-card-preview {
+  width: 100%;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 11px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.document-card-preview:focus-visible,
+.document-card-download:focus-visible,
+.document-card-delete:focus-visible {
+  outline: 3px solid rgba(91, 129, 145, .35);
+  outline-offset: 3px;
+}
+.document-card-cover {
+  min-height: 98px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f7e9e8 0%, #fff8f5 100%);
+}
+.document-cover-docx { background: linear-gradient(135deg, #e5edf9 0%, #f7faff 100%); }
+.document-cover-txt { background: linear-gradient(135deg, #f7efdf 0%, #fffaf0 100%); }
+.document-cover-sheet {
+  width: 43px;
+  height: 57px;
+  flex: 0 0 43px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 7px 6px;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 7px;
+  color: #b95a60;
+  background: rgba(255,255,255,.88);
+  box-shadow: 0 5px 12px rgba(57,70,76,.09);
+}
+.document-cover-docx .document-cover-sheet { color: #4779b7; }
+.document-cover-txt .document-cover-sheet { color: #a67a31; }
+.document-cover-sheet span { margin-bottom: 2px; font-size: 10px; font-weight: 850; letter-spacing: .4px; }
+.document-cover-sheet i { width: 100%; height: 2px; border-radius: 2px; background: currentColor; opacity: .28; }
+.document-cover-side { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.document-cover-label { color: #8e7777; font-size: 7px; font-weight: 850; letter-spacing: 1px; }
+.document-cover-docx .document-cover-label { color: #7188a6; }
+.document-cover-txt .document-cover-label { color: #9c865d; }
+.document-cover-hint { color: #667780; font-size: 9px; font-weight: 700; }
+.document-cover-size {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  padding: 4px 6px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 6px;
+  color: #77858b;
+  background: rgba(255,255,255,.58);
+  font-size: 8px;
+  font-weight: 700;
+}
+.document-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 0 3px; }
+.document-card-title { overflow: hidden; color: #303b41; font-size: 12px; font-weight: 780; letter-spacing: -.2px; text-overflow: ellipsis; white-space: nowrap; }
+.document-card-description { display: -webkit-box; overflow: hidden; min-height: 28px; color: #87939a; font-size: 9px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.document-card-filename { overflow: hidden; display: block; color: #65747b; font-size: 8px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.document-filename-label { margin-right: 5px; color: #a2adb2; font-size: 7px; font-weight: 850; letter-spacing: .7px; }
+.document-card-location { overflow: hidden; color: #a0aaaf; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.document-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-top: 11px; padding-top: 9px; border-top: 1px solid #edf0f1; }
+.document-card-download,
+.document-card-delete {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid #e1e7e9;
+  border-radius: 9px;
+  color: #58666d;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.document-card-download:hover { border-color: #c8d5da; background: #f4f7f8; }
+.document-card-delete { color: #ad5b5b; border-color: #f0e2e2; background: #fffafa; }
+.document-card-delete:hover { border-color: #e5caca; background: #fff0f0; }
+.document-card-delete span { font-size: 9px; }
+.document-empty-state { grid-column: 1 / -1; }
+
+/* Direct preview opens inside the same calm project modal. */
+.document-preview-modal { width: min(980px, 100%); max-height: 92vh; overflow: hidden; }
+.document-preview-hero { padding-bottom: 17px; }
+.document-preview-heading { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 19px; }
+.document-preview-heading .modal-project-name { overflow-wrap: anywhere; font-size: 20px; }
+.document-preview-heading .modal-project-desc { overflow-wrap: anywhere; }
+.document-preview-type { flex: 0 0 auto; padding: 7px 9px; border: 1px solid #e2e9eb; border-radius: 9px; color: #657780; background: rgba(255,255,255,.68); font-size: 9px; font-weight: 850; letter-spacing: .7px; }
+.document-preview-toolbar { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
+.document-preview-delete { color: #ad5b5b !important; }
+.document-preview-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 17px 17px; }
+.document-preview-frame { width: 100%; height: min(61vh, 620px); min-height: 300px; border: 1px solid #e1e7e9; border-radius: 12px; background: #fff; }
+.document-preview-note { margin: 0; color: #8b979d; font-size: 9px; line-height: 1.5; }
+
+:root[data-theme="dark"] .document-library-card { border-color: #445159; background: linear-gradient(145deg, #283238, #242e33); box-shadow: 0 7px 18px rgba(0,0,0,.14); }
+:root[data-theme="dark"] .document-card-title { color: #eef2f3; }
+:root[data-theme="dark"] .document-card-description,
+:root[data-theme="dark"] .document-card-location { color: #aab6bc; }
+:root[data-theme="dark"] .document-card-filename { color: #c1cbd0; }
+:root[data-theme="dark"] .document-card-actions { border-color: #3e4a50; }
+:root[data-theme="dark"] .document-card-download { color: #d6dfe3; border-color: #4b5960; background: #303b41; }
+:root[data-theme="dark"] .document-card-delete { color: #f0aaaa; border-color: #684747; background: #3d3032; }
+:root[data-theme="dark"] .document-preview-type { color: #d2dde1; border-color: #4c5960; background: rgba(42,52,57,.8); }
+:root[data-theme="dark"] .document-preview-frame { border-color: #4b5960; }
+:root[data-theme="dark"] .document-preview-note { color: #aab6bc; }
+
+@media (max-width: 620px) {
+  .document-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .document-library-card { padding: 7px; }
+  .document-card-cover { min-height: 84px; gap: 8px; padding: 8px; }
+  .document-cover-sheet { width: 37px; height: 49px; flex-basis: 37px; }
+  .document-cover-label { font-size: 6px; }
+  .document-cover-hint { font-size: 8px; }
+  .document-card-actions { gap: 5px; }
+  .document-card-download, .document-card-delete { padding: 0 7px; font-size: 8px; }
+  .document-preview-modal { max-height: 94vh; }
+  .document-preview-frame { height: 62vh; min-height: 260px; }
+  .document-preview-body { padding: 10px; }
+}
+@media (max-width: 390px) {
+  .document-card-grid { grid-template-columns: 1fr; }
+}
