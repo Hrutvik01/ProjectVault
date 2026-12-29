@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,9 +8,14 @@
   <title>Unlock Project Vault</title>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/auth.css">
+  <link rel="stylesheet" href="/css/design-system.css">
+  <script type="module" src="/js/theme.js"></script>
   <script type="module" src="/js/login.js"></script>
 </head>
 <body class="auth-page">
+  <button class="pv-theme-toggle login-theme-toggle" type="button" data-pv-theme-toggle>
+    <span aria-hidden="true">◐</span><span>Dark mode</span>
+  </button>
   <main class="auth-shell">
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-brand" aria-hidden="true">V.</div>

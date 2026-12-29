@@ -1,28 +1,96 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eef1f2">
-  <meta name="description" content="Your private Project Vault workspace.">
-  <title>Project Vault — Workspace</title>
+  <meta name="description" content="Every project. Every resource. One private workspace.">
+  <title>Project Vault — Your Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/auth.css">
-  <script type="module" src="/js/workspace.js"></script>
+  <link rel="stylesheet" href="/css/design-system.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script type="module" src="/js/theme.js"></script>
+  <script type="module" src="/js/dashboard.js"></script>
 </head>
-<body class="workspace-page">
-  <main class="workspace-shell">
-    <header class="workspace-topbar">
-      <a class="workspace-logo" href="/" aria-label="Project Vault home"><span>V.</span> Project Vault</a>
-      <button class="logout-button" id="logout-button" type="button">Lock workspace <span aria-hidden="true">↗</span></button>
+<body class="workspace-page dashboard-page">
+  <main class="workspace-shell dashboard-shell">
+    <header class="dashboard-topbar">
+      <a class="workspace-logo dashboard-brand" href="/" aria-label="Project Vault home">
+        <span class="brand-monogram">V.</span>
+        <span class="brand-name">Project Vault</span>
+      </a>
+      <div class="dashboard-controls">
+        <button class="pv-theme-toggle" type="button" data-pv-theme-toggle>
+          <span aria-hidden="true">◐</span><span>Dark mode</span>
+        </button>
+        <button class="logout-button" id="logout-button" type="button">
+          <span>Lock workspace</span><span aria-hidden="true">↗</span>
+        </button>
+      </div>
     </header>
-    <section class="workspace-placeholder">
-      <div class="workspace-icon" aria-hidden="true">✓</div>
-      <p class="auth-eyebrow">PRIVATE WORKSPACE</p>
-      <h1>Your workspace is unlocked.</h1>
-      <p class="auth-copy">PIN authentication and your secure session are active. Your numbered project dashboard and folder experience will arrive in the upcoming UI and project-management phases.</p>
-      <div class="phase-note"><span class="secure-dot"></span> Secure session active</div>
+
+    <section class="dashboard-intro" aria-labelledby="dashboard-title">
+      <div>
+        <p class="dashboard-eyebrow"><span class="secure-dot"></span> PRIVATE WORKSPACE</p>
+        <h1 id="dashboard-title">A home for<br class="desktop-break"> everything you're building.</h1>
+        <p class="dashboard-subtitle">Every project, idea and resource — collected in one calm, organised space.</p>
+      </div>
+      <div class="dashboard-overview" aria-live="polite">
+        <span class="overview-label">YOUR COLLECTION</span>
+        <strong id="projects-total">—</strong>
+        <span>projects in your vault</span>
+      </div>
     </section>
+
+    <section class="project-section" aria-labelledby="projects-heading">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">THE WORKSPACE</p>
+          <h2 id="projects-heading">Your projects</h2>
+        </div>
+        <p class="project-section-meta" id="project-section-meta">Loading your collection…</p>
+      </div>
+
+      <div class="project-grid" id="project-grid" aria-live="polite" aria-busy="true">
+        <div class="project-skeleton" aria-hidden="true"></div>
+        <div class="project-skeleton" aria-hidden="true"></div>
+        <div class="project-skeleton" aria-hidden="true"></div>
+      </div>
+
+      <section class="dashboard-error" id="dashboard-error" hidden role="alert">
+        <span class="error-mark" aria-hidden="true">!</span>
+        <div>
+          <h3>Your projects couldn't be loaded.</h3>
+          <p>Project Vault couldn't reach your saved collection. Your data has not been changed.</p>
+        </div>
+        <button class="pv-button pv-button-secondary" id="retry-projects" type="button">Try again</button>
+      </section>
+    </section>
+
+    <footer class="dashboard-footer">
+      <span>PROJECT VAULT</span>
+      <span>Every project. Every resource. One workspace.</span>
+    </footer>
   </main>
+
+  <nav class="floating-dock" aria-label="Workspace navigation">
+    <button class="dock-item is-active" type="button" aria-current="page" data-nav="projects">
+      <span class="dock-icon" aria-hidden="true">▦</span><span>Projects</span>
+    </button>
+    <button class="dock-item" type="button" disabled aria-disabled="true" title="Favorites arrives in Phase 15">
+      <span class="dock-icon" aria-hidden="true">♡</span><span>Favorites</span>
+    </button>
+    <button class="dock-item" type="button" disabled aria-disabled="true" title="Search arrives in Phase 15">
+      <span class="dock-icon" aria-hidden="true">⌕</span><span>Search</span>
+    </button>
+    <button class="dock-item" type="button" disabled aria-disabled="true" title="Settings arrives in Phase 16">
+      <span class="dock-icon" aria-hidden="true">⚙</span><span>Settings</span>
+    </button>
+  </nav>
+
+  <div class="pv-toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

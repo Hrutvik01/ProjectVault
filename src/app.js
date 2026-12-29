@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import healthRoutes from './routes/health.routes.js';
 import databaseHealthRoutes from './routes/database-health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import projectsRoutes from './routes/projects.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -63,9 +64,10 @@ export function createApp() {
     return res.sendFile(path.join(publicDirectory, 'index.html'));
   });
 
-  // Every subsequent API route is private and must carry the session CSRF token
-  // for state-changing requests. Mount project/folder/resource routes after this.
+  // All remaining API routes require the authenticated workspace session.
+  // State-changing requests also require a valid same-origin CSRF token.
   app.use('/api', requireAuth, csrfProtection);
+  app.use('/api/projects', projectsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
