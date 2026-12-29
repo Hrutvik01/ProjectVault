@@ -2,99 +2,109 @@
 
 **Every Project. Every Resource. One Workspace.**
 
-Phase 1 foundation package for a private, single-owner project and knowledge management workspace.
+Project Vault is a private, single-owner project and knowledge management workspace.
 
-## Included in this ZIP
+## Current implementation
 
-- Express 5 application foundation using ES Modules.
-- Vercel-detectable Express entry point at `src/index.js`.
+### Phase 1 foundation
+- Express 5 application using ES Modules.
+- Vercel-compatible Express entry point at `src/index.js`.
 - Local development server at `src/server.js`.
 - Static frontend foundation in `public/`.
 - Helmet security headers and bounded JSON request parsing.
-- Health endpoints: `/api/health` and `/healthz`.
-- Centralized 404 and error handlers.
+- API health routes and centralized 404/error handling.
 - Environment example and Git ignore rules.
-- Basic automated health-route tests using Node's built-in test runner.
-- Phase 0 architecture notes and Phase 1 checklist.
 
-> This is the Phase 1 foundation, not the completed Project Vault application. MongoDB, PIN authentication, private file uploads, project CRUD, folders and the final approved UI are intentionally scheduled for later phases.
+### Phase 2 — MongoDB Atlas integration
+- Mongoose 9 connection module with warm-instance connection reuse.
+- Project, Folder, Resource and WorkspaceSettings models.
+- Schema validation, references, timestamps and indexes.
+- Cross-document ownership and folder-cycle checks remain assigned to the later CRUD service phases.
+- Database health endpoint at `/api/health/database`.
+- Explicit index creation command: `npm run db:indexes`.
+- No fake project records or automatic seed data.
+
+> Project CRUD APIs, nested folder operations, PIN authentication, file uploads, Blob downloads and the approved final UI remain scheduled for their later phases.
 
 ## Requirements
 
 - Node.js 26.x
 - npm 11.x recommended
 - Git
+- MongoDB Atlas cluster and a least-privilege database user for live database verification
 - Windows PowerShell 5.1 or newer
 
-## Install on Windows
+## Install or update on Windows
 
-1. Extract the ZIP so the project folder is `K:\ProjectVault`.
-2. Open PowerShell and run:
+Extract the Phase 2 ZIP so its `ProjectVault` folder merges into your existing project directory. Then:
 
 ```powershell
-Set-Location K:\ProjectVault
-Copy-Item .env.example .env
+Set-Location K:\ProjectVault-Phase-1\ProjectVault
 npm install
 npm run check
 npm test
 ```
 
-3. Start the local server:
+`npm install` installs Mongoose and refreshes `package-lock.json` to match the updated `package.json`.
+
+## Configure MongoDB Atlas
+
+1. Create a dedicated Atlas database user with `readWrite` access to `projectVaultDB` only.
+2. Add your current public IP address to the Atlas project's IP Access List for local development.
+3. In the Atlas cluster's **Connect → Drivers** flow, copy the Node.js connection string.
+4. Set its database path to `projectVaultDB` and URL-encode special characters in the password.
+5. Put the complete URI in the local `.env` file as `MONGODB_URI=...`.
+6. Never commit `.env`, expose the URI in frontend code, or paste the URI into chat.
+
+Do not use an all-network `0.0.0.0/0` IP access rule as a shortcut. See the [Phase 2 database guide](docs/PHASE-2-DATABASE.md) for detailed instructions.
+
+## Start locally
 
 ```powershell
 npm run dev
 ```
 
-4. Open these URLs:
-
-- App: http://localhost:3000
+Open:
+- Application: http://localhost:3000
 - API health: http://localhost:3000/api/health
+- Database health: http://localhost:3000/api/health/database
 - Vercel health: http://localhost:3000/healthz
 
-Stop the server with `Ctrl+C`.
+The database health route returns HTTP 503 until a valid `MONGODB_URI` and Atlas access are configured. It does not reveal credentials or raw database driver errors.
 
-## Initialize Git
+## Create database indexes
 
-After verifying the project locally:
-
-```powershell
-git init
-git add .
-git commit -m "Initialize Project Vault Phase 1 foundation"
-```
-
-To connect an existing GitHub repository, add its remote only after creating the repository on GitHub:
+After the live database health endpoint reports `connected`:
 
 ```powershell
-git remote add origin https://github.com/YOUR-USERNAME/ProjectVault.git
-git branch -M main
-git push -u origin main
+npm run db:indexes
 ```
 
-Replace the placeholder with your actual GitHub repository URL. Do not commit `.env`.
+## Git safety
 
-## Vercel notes
+`.env` is excluded by `.gitignore`. Before committing, check:
 
-Vercel detects the Express app at `src/index.js`. Static assets are placed under `public/`. The Vercel function entry point exports the Express app and does not call `listen()`; local development uses the separate `src/server.js` listener.
+```powershell
+git status --short
+git check-ignore .env
+```
 
-Deploy only after local tests pass and the repository is pushed to GitHub. Configure environment variables in Vercel when the relevant phases introduce them.
+Never force-add `.env`.
 
-## Scripts
+## Deployment notes
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start local development with Node watch mode |
-| `npm start` | Start the local server |
-| `npm run check` | Check the Node.js/npm environment |
-| `npm test` | Run automated health-route tests |
+Vercel environment variables are configured separately for Local, Preview and Production. Set `MONGODB_URI` only in the server-side Vercel project environment and redeploy after changing it. Plan the production Atlas network access approach before deployment; do not loosen Atlas network access without reviewing the security implications.
 
-## Security notes
+## Official documentation
 
-- `.env` is ignored by Git.
-- Do not put secrets in frontend files.
-- Do not commit database URIs, PIN values, session secrets or Blob tokens.
-- No real authentication or database connection is enabled in Phase 1.
+- MongoDB Atlas connection: https://www.mongodb.com/docs/atlas/connect-to-database-deployment/
+- MongoDB Atlas IP access list: https://www.mongodb.com/docs/atlas/security/ip-access-list/
+- Mongoose connections: https://mongoosejs.com/docs/connections.html
+- Mongoose schemas: https://mongoosejs.com/docs/guide.html
+- Vercel environment variables: https://vercel.com/docs/environment-variables
 
 ## Phase status
 
-See `docs/PHASE-1-CHECKLIST.md`. Checks must be executed on the target Windows machine before this phase is marked complete.
+- Phase 0: architecture and reference design specified.
+- Phase 1: foundation installed, checked, locally served, tested and committed on the development machine.
+- Phase 2: MongoDB integration implementation package prepared; live Atlas verification is pending the local configuration steps above.

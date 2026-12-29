@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import healthRoutes from './routes/health.routes.js';
+import databaseHealthRoutes from './routes/database-health.routes.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 
@@ -35,6 +36,7 @@ export function createApp() {
   app.use(express.static(publicDirectory, { index: 'index.html' }));
 
   app.use('/api', healthRoutes);
+  app.use('/api', databaseHealthRoutes);
   app.get('/healthz', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });

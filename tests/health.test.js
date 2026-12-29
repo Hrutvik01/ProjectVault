@@ -48,3 +48,23 @@ test('unknown API routes return a consistent 404 response', async () => {
   assert.equal(body.success, false);
   assert.equal(body.error.code, 'ROUTE_NOT_FOUND');
 });
+
+
+test('GET /api/health/database safely reports missing MongoDB configuration', async () => {
+  const previousUri = process.env.MONGODB_URI;
+  delete process.env.MONGODB_URI;
+
+  try {
+    const response = await fetch(`${baseUrl}/api/health/database`);
+    const body = await response.json();
+
+    assert.equal(response.status, 503);
+    assert.equal(body.success, false);
+    assert.equal(body.data.status, 'not_configured');
+    assert.equal(body.error.code, 'DATABASE_NOT_CONFIGURED');
+    assert.equal(body.error.message.includes('mongodb+srv://'), false);
+  } finally {
+    if (previousUri === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = previousUri;
+  }
+});
