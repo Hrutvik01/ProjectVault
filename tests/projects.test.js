@@ -55,3 +55,26 @@ test('project creation, editing, favorites and deletion endpoints require authen
     assert.equal(body.error.code, 'AUTHENTICATION_REQUIRED');
   }
 });
+
+
+test('folder list and folder mutations require an authenticated session', async () => {
+  const projectId = '64b000000000000000000001';
+  const folderId = '64b000000000000000000002';
+  const requests = [
+    { method: 'GET', path: `/api/projects/${projectId}/folders` },
+    { method: 'POST', path: `/api/projects/${projectId}/folders`, body: { name: 'Research' } },
+    { method: 'PATCH', path: `/api/projects/${projectId}/folders/${folderId}`, body: { name: 'Renamed' } },
+    { method: 'DELETE', path: `/api/projects/${projectId}/folders/${folderId}` }
+  ];
+
+  for (const request of requests) {
+    const response = await fetch(`${baseUrl}${request.path}`, {
+      method: request.method,
+      headers: request.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: request.body ? JSON.stringify(request.body) : undefined
+    });
+    const body = await response.json();
+    assert.equal(response.status, 401, `${request.method} ${request.path} must stay private`);
+    assert.equal(body.error.code, 'AUTHENTICATION_REQUIRED');
+  }
+});

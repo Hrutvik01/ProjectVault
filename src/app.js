@@ -10,6 +10,7 @@ import healthRoutes from './routes/health.routes.js';
 import databaseHealthRoutes from './routes/database-health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import projectsRoutes from './routes/projects.routes.js';
+import foldersRoutes from './routes/folders.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { requireAuth } from './middleware/require-auth.js';
@@ -36,17 +37,14 @@ export function createApp() {
     app.use(morgan(':method :status :response-time ms'));
   }
 
-  // Only static assets are public. HTML documents are sent through explicit routes.
   app.use('/css', express.static(path.join(publicDirectory, 'css'), { fallthrough: false }));
   app.use('/js', express.static(path.join(publicDirectory, 'js'), { fallthrough: false }));
   app.use('/assets', express.static(path.join(publicDirectory, 'assets'), { fallthrough: false }));
 
-  // Public deployment health endpoint. Keep this before private API middleware.
   app.get('/healthz', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
 
-  // Public health and authentication endpoints.
   app.use('/api', healthRoutes);
   app.use('/api', databaseHealthRoutes);
   app.use('/api/auth', authRoutes);
@@ -58,23 +56,18 @@ export function createApp() {
 
   app.get(['/','/index.html'], (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (req.session?.authenticated !== true) {
-      return res.redirect(302, '/login');
-    }
+    if (req.session?.authenticated !== true) return res.redirect(302, '/login');
     return res.sendFile(path.join(publicDirectory, 'index.html'));
   });
 
-  // All remaining API routes require the authenticated workspace session.
-  // State-changing requests also require a valid same-origin CSRF token.
   app.use('/api', requireAuth, csrfProtection);
   app.use('/api/projects', projectsRoutes);
+  app.use('/api/projects/:projectId/folders', foldersRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
-
   return app;
 }
 
 const app = createApp();
-
 export default app;
