@@ -5,7 +5,7 @@ export const PROJECT_ICON_KEYS = Object.freeze([
 
 export const PROJECT_COLOR_DEFAULT = '#91A7B4';
 
-const ALLOWED_FIELDS = new Set(['name', 'description', 'icon', 'color']);
+const ALLOWED_FIELDS = new Set(['name', 'description', 'icon', 'color', 'status', 'progress']);
 const COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /**
@@ -28,7 +28,7 @@ export function validateProjectPayload(input, { partial = false } = {}) {
   const keys = Object.keys(input);
   const unknownKeys = keys.filter((key) => !ALLOWED_FIELDS.has(key));
   if (unknownKeys.length > 0) {
-    errors._form = 'Only name, description, icon and color can be changed here.';
+    errors._form = 'Only name, description, icon, color, status and progress can be changed here.';
   }
 
   if (!partial || Object.hasOwn(input, 'name')) {
@@ -69,6 +69,24 @@ export function validateProjectPayload(input, { partial = false } = {}) {
       errors.color = 'Choose a valid project accent color.';
     } else {
       values.color = color.toUpperCase();
+    }
+  }
+
+  if (!partial || Object.hasOwn(input, 'status')) {
+    const status = input.status === undefined && !partial ? 'ACTIVE' : input.status;
+    if (!['ACTIVE', 'ON_HOLD', 'COMPLETED'].includes(status)) {
+      errors.status = 'Choose Active, On hold or Completed.';
+    } else {
+      values.status = status;
+    }
+  }
+
+  if (!partial || Object.hasOwn(input, 'progress')) {
+    const progress = input.progress === undefined && !partial ? 0 : input.progress;
+    if (!Number.isInteger(progress) || progress < 0 || progress > 100) {
+      errors.progress = 'Project progress must be a whole number from 0 to 100.';
+    } else {
+      values.progress = progress;
     }
   }
 

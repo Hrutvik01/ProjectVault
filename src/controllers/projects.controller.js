@@ -13,6 +13,8 @@ function projectResponse(project) {
     icon: project.icon || 'folder',
     color: project.color || '#91A7B4',
     isFavorite: project.isFavorite === true,
+    status: project.status || 'ACTIVE',
+    progress: Number.isInteger(project.progress) ? project.progress : 0,
     createdAt: project.createdAt || null,
     updatedAt: project.updatedAt || null
   };
@@ -118,33 +120,56 @@ export async function listProjects(_req, res) {
   try {
     await connectToDatabase();
 
-    const [projects, folderCounts, resourceCounts] = await Promise.all([
+    const [projects, folderStats, resourceStats] = await Promise.all([
       Project.find({ deletedAt: null })
-        .select('projectNumber name description icon color isFavorite createdAt updatedAt')
+        .select('projectNumber name description icon color isFavorite status progress createdAt updatedAt')
         .sort({ projectNumber: 1, createdAt: 1, _id: 1 })
         .lean(),
       Folder.aggregate([
         { $match: { deletedAt: null } },
-        { $group: { _id: '$projectId', count: { $sum: 1 } } }
+        { $group: { _id: '$projectId', count: { $sum: 1 }, lastActivity: { $max: '$updatedAt' } } }
       ]),
       Resource.aggregate([
         { $match: { deletedAt: null } },
-        { $group: { _id: '$projectId', count: { $sum: 1 } } }
+        { $group: {
+          _id: '$projectId',
+          count: { $sum: 1 },
+          documents: { $sum: { $cond: [{ $eq: ['$type', 'DOCUMENT'] }, 1, 0] } },
+          images: { $sum: { $cond: [{ $eq: ['$type', 'IMAGE'] }, 1, 0] } },
+          links: { $sum: { $cond: [{ $eq: ['$type', 'LINK'] }, 1, 0] } },
+          chats: { $sum: { $cond: [{ $eq: ['$type', 'AI_CHAT'] }, 1, 0] } },
+          archives: { $sum: { $cond: [{ $eq: ['$type', 'ARCHIVE'] }, 1, 0] } },
+          notes: { $sum: { $cond: [{ $eq: ['$type', 'NOTE'] }, 1, 0] } },
+          lastActivity: { $max: '$updatedAt' }
+        } }
       ])
     ]);
 
-    const foldersByProject = new Map(folderCounts.map((item) => [String(item._id), item.count]));
-    const resourcesByProject = new Map(resourceCounts.map((item) => [String(item._id), item.count]));
+    const foldersByProject = new Map(folderStats.map((item) => [String(item._id), item]));
+    const resourcesByProject = new Map(resourceStats.map((item) => [String(item._id), item]));
+    const resourceKeys = ['documents', 'images', 'links', 'chats', 'archives', 'notes'];
 
     const data = projects.map((project, index) => {
       const id = String(project._id);
+      const folders = foldersByProject.get(id);
+      const resources = resourcesByProject.get(id);
+      const resourceCounts = Object.fromEntries(resourceKeys.map((key) => [key, Number(resources?.[key]) || 0]));
+      const activityDates = [project.updatedAt, folders?.lastActivity, resources?.lastActivity]
+        .filter((value) => value && Number.isFinite(new Date(value).getTime()))
+        .map((value) => new Date(value));
+      const lastActivity = activityDates.length
+        ? new Date(Math.max(...activityDates.map((value) => value.getTime())))
+        : (project.createdAt || null);
+
       return {
         ...projectResponse(project),
         projectNumber: Number.isInteger(project.projectNumber) && project.projectNumber > 0
           ? project.projectNumber
           : index + 1,
-        folderCount: foldersByProject.get(id) || 0,
-        resourceCount: resourcesByProject.get(id) || 0
+        folderCount: folders?.count || 0,
+        resourceCount: resources?.count || 0,
+        resourceCounts,
+        lastActivity
       };
     });
 

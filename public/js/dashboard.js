@@ -9,9 +9,39 @@ const toastElement = document.querySelector('#toast');
 const modalRoot = document.querySelector('#modal-root');
 
 const ICONS = Object.freeze({
-  folder: '▤', code: '⌘', brain: '◉', globe: '◎', briefcase: '▣', palette: '◈',
-  book: '▤', chart: '▥', camera: '▧', database: '▦', star: '✧', layers: '◇'
+  folder: 'Folder', code: 'Code', brain: 'AI / ML', globe: 'Web',
+  briefcase: 'Business', palette: 'Design', book: 'Research', chart: 'Analytics',
+  camera: 'Media', database: 'Data', star: 'Favorite', layers: 'Layers'
 });
+const SVG_ICONS = Object.freeze({
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 9h17"/>',
+  code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  brain: '<path d="M9 4.5a3 3 0 0 0-5.5 1.6A3.5 3.5 0 0 0 4 13a3 3 0 0 0 5 4.5zM15 4.5a3 3 0 0 1 5.5 1.6A3.5 3.5 0 0 1 20 13a3 3 0 0 1-5 4.5zM12 4v16M8.8 9.5H12m3.2 4H12"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.7-4-8.5-9-8.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8"/>',
+  chart: '<path d="M4 20V11M10 20V5M16 20v-8M22 20H2"/>',
+  camera: '<path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  moreVertical: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  arrowRight: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  fileText: '<path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h7M8 16h7"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3 2 3-3 5 5"/>',
+  link: '<path d="M10 13.5 8.5 15a4 4 0 0 1-5.7-5.7l3-3a4 4 0 0 1 5.7 0M14 10.5 15.5 9a4 4 0 0 1 5.7 5.7l-3 3a4 4 0 0 1-5.7 0M8.5 12h7"/>',
+  messageCircle: '<path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.7 8.7 0 0 1-3.5-.7L4 20l1.4-3.5A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7Z"/>',
+  archive: '<path d="M4 4h16v4H4zM5 8v12h14V8M9 12h6"/>',
+  stickyNote: '<path d="M5 3h14v13l-5 5H5z"/><path d="M14 21v-5h5M8 8h8M8 12h6"/>'
+});
+function svgIcon(name, extraClass = '') {
+  const markup = SVG_ICONS[name] || SVG_ICONS.folder;
+  const safeClass = /^[a-z0-9 _-]*$/i.test(extraClass) ? extraClass : '';
+  return `<svg class="pv-icon ${safeClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${markup}</svg>`;
+}
 const PROJECT_COLORS = Object.freeze([
   ['amber', '#E8A72A', '#FFF1CE'], ['coral', '#E96D50', '#FFE5DD'],
   ['brown', '#927969', '#EEE6E0'], ['green', '#35A66B', '#DFF4E7'],
@@ -47,11 +77,17 @@ function safeColor(value, index = 0) {
 }
 
 function iconFor(project) {
-  const name = String(project.name || '').toLowerCase();
-  if (name.includes('linkvault')) return '↗';
-  if (name.includes('memora')) return '✦';
-  if (name.includes('ruvia') || name.includes('ai lab')) return '⌘';
-  return ICONS[project.icon] || ICONS.folder;
+  const storedIcon = Object.hasOwn(ICONS, project?.icon) ? project.icon : null;
+  if (storedIcon && storedIcon !== 'folder') return storedIcon;
+  const name = String(project?.name || '').toLowerCase();
+  if (name.includes('linkvault')) return 'globe';
+  if (name.includes('memora')) return 'book';
+  if (name.includes('ruvia') || name.includes('ai lab')) return 'brain';
+  return storedIcon || 'folder';
+}
+
+function projectIconSvg(project) {
+  return svgIcon(iconFor(project), 'project-identity-svg');
 }
 
 function showToast(message) {
@@ -134,6 +170,19 @@ async function loadProjects() {
   }
 }
 
+function formatLastActivity(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return 'No activity yet';
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const absoluteSeconds = Math.abs(seconds);
+  const unit = absoluteSeconds < 60 ? 'second'
+    : absoluteSeconds < 3600 ? 'minute'
+      : absoluteSeconds < 86400 ? 'hour'
+        : absoluteSeconds < 2592000 ? 'day' : 'month';
+  const divisor = { second: 1, minute: 60, hour: 3600, day: 86400, month: 2592000 }[unit];
+  return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(seconds / divisor), unit);
+}
+
 function projectCard(project, index) {
   const number = Number.isInteger(project.projectNumber) && project.projectNumber > 0 ? project.projectNumber : index + 1;
   const accent = safeColor(project.color, index);
@@ -144,29 +193,46 @@ function projectCard(project, index) {
   const folderCount = Number.isFinite(project.folderCount) ? project.folderCount : 0;
   const folderLabel = `${folderCount} ${folderCount === 1 ? 'folder' : 'folders'}`;
   const resourceLabel = `${resourceCount} ${resourceCount === 1 ? 'saved resource' : 'saved resources'}`;
+  const counts = project.resourceCounts || {};
+  const resourceTypes = [
+    ['documents', 'fileText', 'Documents'], ['images', 'image', 'Images'], ['links', 'link', 'Links'],
+    ['chats', 'messageCircle', 'AI Chats'], ['archives', 'archive', 'Archives'], ['notes', 'stickyNote', 'Notes']
+  ];
+  const progress = Math.max(0, Math.min(100, Number.isFinite(Number(project.progress)) ? Number(project.progress) : 0));
+  const status = ['ACTIVE', 'ON_HOLD', 'COMPLETED'].includes(project.status) ? project.status : 'ACTIVE';
+  const statusLabels = { ACTIVE: 'Active', ON_HOLD: 'On hold', COMPLETED: 'Completed' };
+  const lastActivity = escapeHtml(formatLastActivity(project.lastActivity || project.updatedAt || project.createdAt));
+  const countMarkup = resourceTypes.map(([key, symbol, label]) => {
+    const count = Number.isFinite(Number(counts[key])) ? Number(counts[key]) : 0;
+    return `<span class="project-count-item" title="${label}: ${count}" aria-label="${label}: ${count}">${svgIcon(symbol, "project-count-icon")}<b>${count}</b></span>`;
+  }).join('');
   return `
     <article class="document-library-card project-library-card" data-project-id="${id}" style="--project-accent:${accent}">
       <button class="document-card-preview project-card-preview" type="button" aria-label="Open project ${name}">
         <span class="document-card-cover project-card-cover">
-          <span class="document-cover-sheet project-cover-sheet"><span class="project-cover-symbol">${iconFor(project)}</span><i></i><i></i></span>
-          <span class="document-cover-side"><span class="document-cover-label">PROJECT WORKSPACE</span><span class="document-cover-hint">Click to open â†—</span></span>
+          <span class="document-cover-sheet project-cover-sheet"><span class="project-cover-symbol">${projectIconSvg(project)}</span><i></i><i></i></span>
+          <span class="document-cover-side"><span class="document-cover-label">OPEN PROJECT</span><span class="document-cover-hint">View workspace ${svgIcon("arrowRight", "project-open-arrow")}</span></span>
+          <span class="project-card-cover-flags"><span class="project-card-status status-${status.toLowerCase()}">${statusLabels[status]}</span><span class="project-card-favorite ${project.isFavorite ? "is-favorite" : ""}" title="${project.isFavorite ? 'Favorite project' : 'Not a favorite'}" aria-label="${project.isFavorite ? 'Favorite project' : 'Not a favorite'}">${svgIcon("star", "project-favorite-icon")}</span></span>
           <span class="document-cover-size">PROJECT ${String(number).padStart(2, '0')}</span>
         </span>
         <span class="document-card-copy">
           <span class="document-card-title">${name}</span>
           <span class="document-card-description">${description}</span>
           <span class="document-card-filename"><span class="document-filename-label">FOLDERS</span>${folderLabel}</span>
-          <span class="document-card-location">â–¤ ${resourceLabel}</span>
+          <span class="document-card-location"><span class="project-activity-line">${svgIcon("clock", "project-activity-icon")} ${resourceLabel} Â· Last activity ${lastActivity}</span></span>
+          <span class="project-card-counts" aria-label="Resource counts">${countMarkup}</span>
+          <span class="project-card-progress-meta"><span>PROGRESS</span><b>${progress}%</b></span>
+          <span class="project-card-progress-track" role="progressbar" aria-label="${name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></span>
         </span>
       </button>
       <div class="document-card-actions project-card-actions">
-        <button class="document-card-download project-card-options" data-project-menu="${id}" type="button" aria-label="${name} options" title="Project options">â‹¯ <span>Options</span></button>
+        <button class="document-card-download project-card-options" data-project-menu="${id}" type="button" aria-label="${name} options" title="Project options">${svgIcon("moreVertical", "project-options-icon")} <span>Options</span></button>
       </div>
     </article>`;
 }
 
 function addCard() {
-  return `<button class="add-card" id="addProject" type="button"><span class="add-plus">＋</span><strong>Create a project</strong><small>Start with a new project folder</small></button>`;
+  return `<button class="add-card" id="addProject" type="button"><span class="add-plus">${svgIcon('plus', 'add-project-icon')}</span><strong>Create a project</strong><small>Start with a new project folder</small></button>`;
 }
 
 async function renderRecentPanel() {
@@ -290,20 +356,33 @@ function colorChoices(selected) {
     </label>`).join('');
 }
 
+function iconChoices(selected) {
+  return Object.entries(ICONS).map(([key, label]) => `
+    <button class="project-icon-choice ${selected === key ? 'is-selected' : ''}" type="button" data-project-icon-choice="${key}" aria-label="${label} icon" aria-pressed="${selected === key}" title="${label}">
+      ${svgIcon(key, 'project-icon-choice-svg')}<span>${label}</span>
+    </button>`).join('');
+}
+
 function openProjectForm(mode, project = null) {
   const editing = mode === 'edit';
   const selectedColor = safeColor(project?.color || PROJECT_COLORS[5][1]).toUpperCase();
+  const selectedIcon = ICONS[project?.icon] ? project.icon : 'folder';
+  const selectedStatus = ['ACTIVE', 'ON_HOLD', 'COMPLETED'].includes(project?.status) ? project.status : 'ACTIVE';
+  const selectedProgress = Number.isInteger(project?.progress) ? Math.max(0, Math.min(100, project.progress)) : 0;
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="projectFormTitle">
-        <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT VAULT　/　${editing ? 'EDIT PROJECT' : 'NEW PROJECT'}</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div>
+        <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT VAULTã€€/ã€€${editing ? 'EDIT PROJECT' : 'NEW PROJECT'}</div><button class="close-btn" type="button" data-modal-close aria-label="Close">Ã—</button></div>
           <div class="modal-project-name" id="projectFormTitle" style="margin-top:18px">${editing ? 'Edit project' : 'Create a project'}</div>
-          <div class="modal-project-desc">${editing ? 'Update your project details.' : 'Give this project its own space.'}</div>
+          <div class="modal-project-desc">${editing ? 'Update your project details and project status.' : 'Give this project its own space.'}</div>
         </header>
         <div class="modal-body"><form id="projectForm" class="form-grid">
           <div class="field"><label for="projectName">PROJECT NAME</label><input id="projectName" name="name" maxlength="120" required autocomplete="off" placeholder="e.g. My next idea" value="${escapeHtml(project?.name || '')}"></div>
           <div class="field"><label for="projectDescription">DESCRIPTION</label><textarea id="projectDescription" name="description" maxlength="1000" placeholder="What is this project about?">${escapeHtml(project?.description || '')}</textarea></div>
+          <div class="field"><label>PROJECT IDENTITY</label><input id="projectIcon" name="icon" type="hidden" value="${selectedIcon}"><div class="project-icon-picker" role="group" aria-label="Choose a project icon" style="--project-accent:${selectedColor}">${iconChoices(selectedIcon)}</div></div>
           <div class="field"><label>PROJECT COLOR</label><div class="color-options">${colorChoices(selectedColor)}</div></div>
+          <div class="field"><label for="projectStatus">PROJECT STATUS</label><select id="projectStatus" name="status"><option value="ACTIVE" ${selectedStatus === 'ACTIVE' ? 'selected' : ''}>Active</option><option value="ON_HOLD" ${selectedStatus === 'ON_HOLD' ? 'selected' : ''}>On hold</option><option value="COMPLETED" ${selectedStatus === 'COMPLETED' ? 'selected' : ''}>Completed</option></select></div>
+          <div class="field project-progress-field"><label for="projectProgress">PROJECT PROGRESS <output id="projectProgressValue">${selectedProgress}%</output></label><input id="projectProgress" name="progress" type="range" min="0" max="100" step="1" value="${selectedProgress}"></div>
           <div class="form-error" id="projectFormError" role="alert" hidden></div>
           <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">${editing ? 'Save changes' : 'Create project'}</button></div>
         </form></div>
@@ -316,6 +395,16 @@ function openProjectForm(mode, project = null) {
   modalRoot.querySelectorAll('input[name="color"]').forEach((input) => input.addEventListener('change', () => {
     modalRoot.querySelectorAll('.color-choice').forEach((label) => label.classList.toggle('selected', label.querySelector('input') === input));
   }));
+  modalRoot.querySelectorAll('[data-project-icon-choice]').forEach((button) => button.addEventListener('click', () => {
+    modalRoot.querySelector('#projectIcon').value = button.dataset.projectIconChoice;
+    modalRoot.querySelectorAll('[data-project-icon-choice]').forEach((choice) => {
+      const selected = choice === button;
+      choice.classList.toggle('is-selected', selected);
+      choice.setAttribute('aria-pressed', String(selected));
+    });
+  }));  modalRoot.querySelector('#projectProgress').addEventListener('input', (event) => {
+    modalRoot.querySelector('#projectProgressValue').textContent = `${event.currentTarget.value}%`;
+  });
   modalRoot.querySelector('#projectForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -324,11 +413,13 @@ function openProjectForm(mode, project = null) {
     const payload = {
       name: form.elements.name.value,
       description: form.elements.description.value,
-      icon: project?.icon || 'folder',
-      color: form.querySelector('input[name="color"]:checked')?.value || selectedColor
+      icon: form.elements.icon.value,
+      color: form.querySelector('input[name="color"]:checked')?.value || selectedColor,
+      status: form.elements.status.value,
+      progress: Number(form.elements.progress.value)
     };
     submit.disabled = true;
-    submit.textContent = editing ? 'Saving…' : 'Creating…';
+    submit.textContent = editing ? 'Savingâ€¦' : 'Creatingâ€¦';
     errorRegion.hidden = true;
     try {
       await sendMutation(editing ? `/api/projects/${encodeURIComponent(project.id)}` : '/api/projects', editing ? 'PATCH' : 'POST', payload);
@@ -400,7 +491,7 @@ async function openProjectWorkspace(project) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle">
       <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">MY WORKSPACE　›　PROJECTS　›　${escapeHtml(project.name.toUpperCase())}</div><button class="close-btn" type="button" data-modal-close aria-label="Close project">×</button></div>
-        <div class="modal-project-line"><div class="modal-project-icon" style="background:linear-gradient(145deg,${accent},${accent}bb)">${icon}</div><div><div class="modal-project-name" id="workspaceTitle">${escapeHtml(project.name)}</div><div class="modal-project-desc">${escapeHtml(project.description || 'Your dedicated project workspace.')}</div></div></div>
+        <div class="modal-project-line"><div class="modal-project-icon" style="background:linear-gradient(145deg,${accent},${accent}bb)">${projectIconSvg(project)}</div><div><div class="modal-project-name" id="workspaceTitle">${escapeHtml(project.name)}</div><div class="modal-project-desc">${escapeHtml(project.description || 'Your dedicated project workspace.')}</div></div></div>
         <div class="modal-toolbar"><button class="btn dark small" type="button" data-add-resource>＋ Add resource</button><button class="btn light small" type="button" data-new-folder>＋ New folder</button><button class="btn light small" type="button" data-edit-project>Edit project</button></div>
       </header>
       <div class="modal-body"><section id="categoryHome"><div class="modal-section-head"><div><div class="modal-section-title">Project resources</div><div class="modal-section-sub">Choose a resource type to browse everything saved in this project.</div></div><div class="section-meta">${project.resourceCount || 0} items</div></div>

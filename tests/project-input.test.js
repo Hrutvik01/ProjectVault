@@ -14,7 +14,9 @@ test('project creation trims the name and applies safe defaults', () => {
     name: 'RUVIA AI LAB',
     description: '',
     icon: 'folder',
-    color: PROJECT_COLOR_DEFAULT
+    color: PROJECT_COLOR_DEFAULT,
+    status: 'ACTIVE',
+    progress: 0
   });
   assert.deepEqual(result.errors, {});
 });

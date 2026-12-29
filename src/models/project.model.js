@@ -34,6 +34,17 @@ const projectSchema = new Schema({
     match: /^#(?:[0-9a-fA-F]{3}){1,2}$/,
     default: '#3B82F6'
   },
+  status: {
+    type: String,
+    enum: ['ACTIVE', 'ON_HOLD', 'COMPLETED'],
+    default: 'ACTIVE'
+  },
+  progress: {
+    type: Number,
+    min: 0,
+    max: 100,
+    default: 0
+  },
   isFavorite: {
     type: Boolean,
     default: false
