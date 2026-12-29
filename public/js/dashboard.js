@@ -142,17 +142,25 @@ function projectCard(project, index) {
   const description = escapeHtml(project.description || 'Your dedicated space for project files, references and conversations.');
   const resourceCount = Number.isFinite(project.resourceCount) ? project.resourceCount : 0;
   const folderCount = Number.isFinite(project.folderCount) ? project.folderCount : 0;
+  const folderLabel = `${folderCount} ${folderCount === 1 ? 'folder' : 'folders'}`;
+  const resourceLabel = `${resourceCount} ${resourceCount === 1 ? 'saved resource' : 'saved resources'}`;
   return `
-    <article class="project-card" data-project-id="${id}" style="--accent:${accent};--tint:color-mix(in srgb,${accent},#fff 84%)" tabindex="0" role="button" aria-label="Open ${name}">
-      <div class="project-main">
-        <div class="project-icon" aria-hidden="true">${iconFor(project)}</div>
-        <div class="project-name">${name}</div>
-        <div class="project-desc">${description}</div>
-        <div class="project-meta"><span>▤ ${resourceCount} resources</span><span>▣ ${folderCount} folders</span></div>
-      </div>
-      <div class="card-strip">
-        <span class="project-number">${String(number).padStart(2, '0')}</span>
-        <button class="card-more" data-project-menu="${id}" type="button" aria-label="${name} options" title="Project options">···</button>
+    <article class="document-library-card project-library-card" data-project-id="${id}" style="--project-accent:${accent}">
+      <button class="document-card-preview project-card-preview" type="button" aria-label="Open project ${name}">
+        <span class="document-card-cover project-card-cover">
+          <span class="document-cover-sheet project-cover-sheet"><span class="project-cover-symbol">${iconFor(project)}</span><i></i><i></i></span>
+          <span class="document-cover-side"><span class="document-cover-label">PROJECT WORKSPACE</span><span class="document-cover-hint">Click to open â†—</span></span>
+          <span class="document-cover-size">PROJECT ${String(number).padStart(2, '0')}</span>
+        </span>
+        <span class="document-card-copy">
+          <span class="document-card-title">${name}</span>
+          <span class="document-card-description">${description}</span>
+          <span class="document-card-filename"><span class="document-filename-label">FOLDERS</span>${folderLabel}</span>
+          <span class="document-card-location">â–¤ ${resourceLabel}</span>
+        </span>
+      </button>
+      <div class="document-card-actions project-card-actions">
+        <button class="document-card-download project-card-options" data-project-menu="${id}" type="button" aria-label="${name} options" title="Project options">â‹¯ <span>Options</span></button>
       </div>
     </article>`;
 }
@@ -187,6 +195,7 @@ async function renderRecentPanel() {
 }
 
 function render() {
+  projectGrid.classList.add('document-card-grid');
   const filtered = projects.filter((project) =>
     `${project.name || ''} ${project.description || ''}`.toLowerCase().includes(searchText)
   );
@@ -236,12 +245,12 @@ async function handleGridClick(event) {
   const menuButton = event.target.closest('[data-project-menu]');
   if (menuButton) {
     event.stopPropagation();
-    const card = menuButton.closest('.project-card');
+    const card = menuButton.closest('.project-library-card');
     const existing = card.querySelector('.project-menu');
     closeProjectMenus();
     if (!existing) {
       const project = projects.find((item) => item.id === menuButton.dataset.projectMenu);
-      if (project) card.querySelector('.card-strip').insertAdjacentHTML('beforeend', projectMenuMarkup(project));
+      if (project) card.querySelector('.project-card-actions').insertAdjacentHTML('beforeend', projectMenuMarkup(project));
     }
     return;
   }
@@ -855,7 +864,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && modalRoot.firstElementChild) closeModal();
 });
 document.addEventListener('click', (event) => {
-  if (!event.target.closest('.project-card')) closeProjectMenus();
+  if (!event.target.closest('.project-library-card')) closeProjectMenus();
 });
 
 loadProjects();
