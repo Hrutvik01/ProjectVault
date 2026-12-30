@@ -15,6 +15,11 @@ const workspaceSettingsSchema = new Schema({
     enum: ['light', 'dark', 'system'],
     default: 'system'
   },
+  defaultView: {
+    type: String,
+    enum: ['projects', 'recent', 'favorites'],
+    default: 'projects'
+  },
   // Monotonic project number counter. It lives in the existing workspace
   // settings document, so no additional collection or Atlas index is needed.
   lastProjectNumber: {

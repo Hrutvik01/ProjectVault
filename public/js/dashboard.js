@@ -1,3 +1,5 @@
+import { setThemePreference, getThemePreference } from './theme.js';
+
 const projectGrid = document.querySelector('#projectGrid');
 const projectCount = document.querySelector('#projectCount');
 const sectionTitle = document.querySelector('#sectionTitle');
@@ -267,8 +269,276 @@ async function renderRecentPanel() {
   }
 }
 
+let workspaceSettings = { theme: getThemePreference(), defaultView: 'projects' };
+let workspaceStorage = null;
+let workspaceSecurity = null;
+let workspaceApplication = { name: 'Project Vault', version: '0.2.0' };
+let activeSettingsTab = 'appearance';
+
+window.addEventListener('pv:theme-preference-change', (event) => {
+  const theme = event.detail?.theme;
+  if (['light', 'dark', 'system'].includes(theme)) workspaceSettings.theme = theme;
+});
+
+function formatSettingsBytes(value) {
+  const bytes = Math.max(0, Number(value) || 0);
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let size = bytes / 1024;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return `${size.toFixed(size >= 10 ? 1 : 2)} ${units[unit]}`;
+}
+
+function formatSettingsDate(value) {
+  if (!value) return 'Not recorded';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'Not recorded';
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(date);
+}
+
+function settingsMetric(label, value, detail = '') {
+  return `<article class="settings-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</article>`;
+}
+
+function settingsMarkup() {
+  const storage = workspaceStorage;
+  const counts = storage?.resourceCounts || {};
+  const themeOptions = [
+    ['light', 'Light', 'A bright, clean workspace'],
+    ['dark', 'Dark', 'A low-light workspace'],
+    ['system', 'System', 'Follow your device preference']
+  ];
+  const tabs = [
+    ['appearance', 'Appearance', 'Display and theme'],
+    ['workspace', 'Workspace', 'Default landing view'],
+    ['security', 'Security', 'PIN and access'],
+    ['storage', 'Storage & Data', 'Saved workspace information'],
+    ['about', 'About', 'Application details']
+  ];
+  const themeCards = themeOptions.map(([value, label, description]) => {
+    const selected = workspaceSettings.theme === value;
+    return `<button class="settings-theme-option ${selected ? 'selected' : ''}" type="button" data-setting-theme="${value}" aria-pressed="${selected}">
+      <span class="settings-theme-preview settings-theme-preview-${value}" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="settings-theme-copy"><strong>${label}</strong><small>${description}</small></span>
+      <span class="settings-theme-check" aria-hidden="true">${selected ? '&#10003;' : ''}</span>
+    </button>`;
+  }).join('');
+  const tabButtons = tabs.map(([id, label, description]) => `
+    <button class="settings-tab ${activeSettingsTab === id ? 'active' : ''}" type="button" data-settings-tab="${id}" aria-pressed="${activeSettingsTab === id}">
+      <strong>${label}</strong><small>${description}</small>
+    </button>`).join('');
+  const totalFiles = storage ? storage.uploadedFileCount : null;
+  const totalBytes = storage ? formatSettingsBytes(storage.uploadedBytes) : 'Loading…';
+  const resourceTotal = storage ? storage.resourceCount : 'Loading…';
+
+  return `<div class="settings-shell">
+    <div class="settings-intro"><div><span class="settings-eyebrow">WORKSPACE CONTROL CENTRE</span><h2>Settings</h2><p>Shape how your private Project Vault works.</p></div><span class="settings-private-pill"><span></span> Private workspace</span></div>
+    <div class="settings-layout">
+      <aside class="settings-sidebar" aria-label="Settings sections">${tabButtons}</aside>
+      <div class="settings-content">
+        <section class="settings-pane" data-settings-pane="appearance" ${activeSettingsTab !== 'appearance' ? 'hidden' : ''}>
+          <div class="settings-pane-heading"><span class="settings-pane-icon">&#9681;</span><div><h3>Appearance</h3><p>Choose the look that feels right for your workspace.</p></div></div>
+          <div class="settings-card"><div class="settings-card-heading"><strong>Theme preference</strong><span>Saved to your workspace</span></div><div class="settings-theme-grid">${themeCards}</div></div>
+          <p class="settings-footnote">System mode follows your device appearance and updates when your operating system changes.</p>
+        </section>
+        <section class="settings-pane" data-settings-pane="workspace" ${activeSettingsTab !== 'workspace' ? 'hidden' : ''}>
+          <div class="settings-pane-heading"><span class="settings-pane-icon">&#9638;</span><div><h3>Workspace preferences</h3><p>Set how Project Vault opens when you unlock it.</p></div></div>
+          <div class="settings-card settings-preference-row"><div><strong>Default landing view</strong><p>Choose the first workspace view shown after login.</p></div>
+            <select class="settings-select" id="settings-default-view" aria-label="Default landing view">
+              <option value="projects" ${workspaceSettings.defaultView === 'projects' ? 'selected' : ''}>Projects</option>
+              <option value="recent" ${workspaceSettings.defaultView === 'recent' ? 'selected' : ''}>Recent</option>
+              <option value="favorites" ${workspaceSettings.defaultView === 'favorites' ? 'selected' : ''}>Favorites</option>
+            </select>
+          </div>
+          <p class="settings-footnote">Your choice is stored with your workspace settings and applies on the next unlock.</p>
+        </section>
+        <section class="settings-pane" data-settings-pane="security" ${activeSettingsTab !== 'security' ? 'hidden' : ''}>
+          <div class="settings-pane-heading"><span class="settings-pane-icon">&#128274;</span><div><h3>Security</h3><p>Protect access to your private workspace.</p></div></div>
+          <div class="settings-card"><div class="settings-card-heading"><strong>Change workspace PIN</strong><span>6–12 digits</span></div>
+            <form id="settingsPinForm" class="settings-pin-form" novalidate>
+              <label class="settings-field"><span>Current PIN</span><input name="currentPin" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" maxlength="12" pattern="[0-9]{6,12}" required></label>
+              <label class="settings-field"><span>New PIN</span><input name="newPin" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="12" pattern="[0-9]{6,12}" required></label>
+              <label class="settings-field"><span>Confirm new PIN</span><input name="confirmPin" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="12" pattern="[0-9]{6,12}" required></label>
+              <p class="settings-inline-note">Changing your PIN signs out all active sessions. You will be asked to unlock again with your new PIN.</p>
+              <div class="settings-form-footer"><span class="settings-form-status" id="settingsPinStatus" role="status" aria-live="polite"></span><button class="btn dark" type="submit">Update PIN</button></div>
+            </form>
+          </div>
+          <div class="settings-card settings-security-meta"><div><span>Last successful login</span><strong>${escapeHtml(formatSettingsDate(workspaceSecurity?.lastLoginAt))}</strong></div><div><span>PIN last changed</span><strong>${escapeHtml(formatSettingsDate(workspaceSecurity?.pinChangedAt))}</strong></div><div><span>Session control</span><strong>Use “Lock workspace” to sign out on this device.</strong></div></div>
+        </section>
+        <section class="settings-pane" data-settings-pane="storage" ${activeSettingsTab !== 'storage' ? 'hidden' : ''}>
+          <div class="settings-pane-heading"><span class="settings-pane-icon">&#9635;</span><div><h3>Storage &amp; Data</h3><p>An overview of the information saved in this workspace.</p></div></div>
+          <div class="settings-metrics-grid">
+            ${settingsMetric('Projects', storage ? storage.projectCount : '…')}
+            ${settingsMetric('Folders', storage ? storage.folderCount : '…')}
+            ${settingsMetric('Resources', resourceTotal)}
+            ${settingsMetric('Uploaded files', totalFiles === null ? '…' : totalFiles)}
+          </div>
+          <div class="settings-card settings-storage-card"><div class="settings-card-heading"><strong>Saved resource breakdown</strong><span>Active items</span></div>
+            <div class="settings-breakdown-row"><span>Documents</span><strong>${counts.documents ?? '…'}</strong></div>
+            <div class="settings-breakdown-row"><span>Images</span><strong>${counts.images ?? '…'}</strong></div>
+            <div class="settings-breakdown-row"><span>Links</span><strong>${counts.links ?? '…'}</strong></div>
+            <div class="settings-breakdown-row"><span>AI Chats</span><strong>${counts.aiChats ?? '…'}</strong></div>
+            <div class="settings-breakdown-row"><span>Archives</span><strong>${counts.archives ?? '…'}</strong></div>
+            <div class="settings-breakdown-row"><span>Notes</span><strong>${counts.notes ?? '…'}</strong></div>
+            <div class="settings-storage-total"><span>Size of tracked uploaded files</span><strong>${totalBytes}</strong></div>
+          </div>
+          <p class="settings-footnote">File size reflects ready uploads recorded in workspace metadata. It is not a Vercel Blob account quota or billing estimate.</p>
+        </section>
+        <section class="settings-pane" data-settings-pane="about" ${activeSettingsTab !== 'about' ? 'hidden' : ''}>
+          <div class="settings-pane-heading"><span class="settings-pane-icon">V.</span><div><h3>About Project Vault</h3><p>Your private home for projects, files, references and ideas.</p></div></div>
+          <div class="settings-about-card"><div class="settings-about-mark">V.</div><div><h4>${escapeHtml(workspaceApplication.name || 'Project Vault')}</h4><p>Private project and knowledge workspace</p><span>Version ${escapeHtml(workspaceApplication.version || '0.2.0')}</span></div></div>
+          <div class="settings-card settings-about-details"><div><span>Workspace model</span><strong>Private, single-owner</strong></div><div><span>Structured metadata</span><strong>MongoDB</strong></div><div><span>Uploaded file storage</span><strong>Private Blob storage</strong></div><div><span>Access protection</span><strong>PIN authentication and secure sessions</strong></div></div>
+          <p class="settings-footnote">Project Vault keeps resource metadata separate from uploaded file contents. Keep your workspace PIN private.</p>
+        </section>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function refreshSettingsData() {
+  try {
+    const response = await fetch('/api/settings', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    const data = await readJson(response);
+    workspaceSettings = { ...workspaceSettings, ...(data.settings || {}) };
+    workspaceStorage = data.storage || null;
+    workspaceSecurity = data.security || null;
+    workspaceApplication = data.application || workspaceApplication;
+    if (currentView === 'settings') render();
+  } catch (error) {
+    if (currentView === 'settings') showToast(error.message || 'Settings could not be refreshed.');
+  }
+}
+
+async function initializeDashboard() {
+  try {
+    const response = await fetch('/api/settings', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    const data = await readJson(response);
+    workspaceSettings = { ...workspaceSettings, ...(data.settings || {}) };
+    workspaceStorage = data.storage || null;
+    workspaceSecurity = data.security || null;
+    workspaceApplication = data.application || workspaceApplication;
+    if (['projects', 'recent', 'favorites'].includes(workspaceSettings.defaultView)) {
+      currentView = workspaceSettings.defaultView;
+    }
+  } catch {
+    // Keep the safe local defaults when settings cannot be loaded.
+  }
+  await loadProjects();
+}
+
+async function handleSettingsClick(event) {
+  const tabButton = event.target.closest('[data-settings-tab]');
+  if (tabButton) {
+    activeSettingsTab = tabButton.dataset.settingsTab;
+    projectGrid.querySelectorAll('[data-settings-tab]').forEach((button) => {
+      const active = button === tabButton;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    projectGrid.querySelectorAll('[data-settings-pane]').forEach((pane) => {
+      pane.hidden = pane.dataset.settingsPane !== activeSettingsTab;
+    });
+    return;
+  }
+
+  const themeButton = event.target.closest('[data-setting-theme]');
+  if (!themeButton) return;
+  const theme = themeButton.dataset.settingTheme;
+  if (!['light', 'dark', 'system'].includes(theme)) return;
+  projectGrid.querySelectorAll('[data-setting-theme]').forEach((button) => { button.disabled = true; });
+  const result = await setThemePreference(theme);
+  workspaceSettings.theme = theme;
+  projectGrid.querySelectorAll('[data-setting-theme]').forEach((button) => { button.disabled = false; });
+  if (result.synced) showToast('Theme preference saved.');
+  else showToast('Theme changed on this device, but cloud sync failed. Try again.');
+}
+
+async function handleSettingsChange(event) {
+  if (event.target.id !== 'settings-default-view') return;
+  const select = event.target;
+  const previous = workspaceSettings.defaultView || 'projects';
+  select.disabled = true;
+  try {
+    const result = await sendMutation('/api/settings', 'PATCH', { defaultView: select.value });
+    workspaceSettings = { ...workspaceSettings, ...(result.settings || {}) };
+    showToast('Default landing view saved.');
+  } catch (error) {
+    select.value = previous;
+    showToast(error.message || 'Workspace preference could not be saved.');
+  } finally {
+    select.disabled = false;
+  }
+}
+
+async function handleSettingsSubmit(event) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.id !== 'settingsPinForm') return;
+  event.preventDefault();
+  const currentPin = form.elements.currentPin.value;
+  const newPin = form.elements.newPin.value;
+  const confirmPin = form.elements.confirmPin.value;
+  const status = form.querySelector('#settingsPinStatus');
+  const submit = form.querySelector('button[type="submit"]');
+
+  if (!/^\d{6,12}$/.test(currentPin) || !/^\d{6,12}$/.test(newPin)) {
+    if (status) status.textContent = 'PINs must contain 6 to 12 digits.';
+    return;
+  }
+  if (newPin !== confirmPin) {
+    if (status) status.textContent = 'The new PIN entries do not match.';
+    form.elements.confirmPin.focus();
+    return;
+  }
+  if (newPin === currentPin) {
+    if (status) status.textContent = 'Choose a different new PIN.';
+    return;
+  }
+
+  if (submit) { submit.disabled = true; submit.textContent = 'Updating…'; }
+  if (status) status.textContent = 'Verifying your current PIN…';
+  try {
+    const result = await sendMutation('/api/auth/change-pin', 'POST', { currentPin, newPin });
+    if (status) status.textContent = 'PIN updated. Redirecting to unlock…';
+    showToast(result.message || 'PIN changed. Unlock again with your new PIN.');
+    window.location.replace(result.redirectTo || '/login');
+  } catch (error) {
+    if (status) status.textContent = error.message || 'PIN could not be changed.';
+    if (submit) { submit.disabled = false; submit.textContent = 'Update PIN'; }
+  }
+}
+
 function render() {
+  const settingsView = currentView === 'settings';
+  const dashboardHero = document.querySelector('.hero');
+  const dashboardPanels = document.querySelector('.below');
+  if (dashboardHero) dashboardHero.hidden = settingsView;
+  if (dashboardPanels) dashboardPanels.hidden = settingsView;
   projectGrid.classList.add('document-card-grid');
+  if (settingsView) {
+    sectionTitle.textContent = 'Settings';
+    projectCount.textContent = 'Workspace preferences';
+    projectGrid.innerHTML = settingsMarkup();
+    projectGrid.setAttribute('aria-busy', 'false');
+    document.querySelectorAll('[data-view]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.view === currentView);
+    });
+    return;
+  }
   if (currentView === 'search' || currentView === 'favorites') {
     const mode = currentView;
     sectionTitle.textContent = mode === 'favorites' ? 'Favorites' : 'Search results';
@@ -1836,6 +2106,7 @@ function setView(view) {
   discoverySort = 'recent';
   closeProjectMenus();
   render();
+  if (view === 'settings') void refreshSettingsData();
 }
 
 projectGrid.addEventListener('click', handleGridClick);
@@ -1846,6 +2117,9 @@ document.querySelector('#quickCapture')?.addEventListener('click', () => showToa
 document.querySelector('#quickFavorites')?.addEventListener('click', () => setView('favorites'));
 document.querySelector('#captureNav')?.addEventListener('click', () => showToast('Quick capture will be connected in the resource-management phases.'));
 document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+projectGrid.addEventListener('click', handleSettingsClick);
+projectGrid.addEventListener('change', handleSettingsChange);
+projectGrid.addEventListener('submit', handleSettingsSubmit);
 searchInput?.addEventListener('input', (event) => {
   searchText = event.target.value.trim();
   currentView = searchText ? 'search' : 'projects';
@@ -1867,7 +2141,7 @@ document.addEventListener('click', async (event) => {
   if (!event.target.closest('.project-library-card')) closeProjectMenus();
 });
 
-loadProjects();
+void initializeDashboard();
 
 
 /* ==================== PHASE 13: ARCHIVES ==================== */

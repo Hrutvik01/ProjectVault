@@ -103,6 +103,7 @@ test('Workspace settings default to the system theme and an unused project count
   const settings = new WorkspaceSettings();
   assert.equal(settings.key, 'primary');
   assert.equal(settings.theme, 'system');
+  assert.equal(settings.defaultView, 'projects');
   assert.equal(settings.lastProjectNumber, 0);
   await settings.validate();
 });
@@ -115,4 +116,9 @@ test('Models declare the expected collection indexes', () => {
   assert.ok(projectIndexes.length >= 3);
   assert.ok(folderIndexes.length >= 3);
   assert.ok(resourceIndexes.length >= 3);
+});
+
+test('Workspace settings restrict the default landing view', async () => {
+  const settings = new WorkspaceSettings({ defaultView: 'unknown' });
+  await assert.rejects(settings.validate(), hasValidationError('defaultView'));
 });

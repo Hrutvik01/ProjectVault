@@ -20,6 +20,7 @@ import aiChatsRoutes from './routes/ai-chats.routes.js';
 import archivesRoutes from './routes/archives.routes.js';
 import notesRoutes from './routes/notes.routes.js';
 import discoveryRoutes from './routes/discovery.routes.js';
+import settingsRoutes from './routes/settings.routes.js';
 import recentDocumentsRoutes from './routes/recent-documents.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
@@ -85,6 +86,8 @@ export function createApp() {
   app.use('/api/projects', notesRoutes);
   // PHASE 15: SEARCH AND RESOURCE FAVORITES API
   app.use('/api', discoveryRoutes);
+  // PHASE 16: WORKSPACE SETTINGS API
+  app.use('/api/settings', settingsRoutes);
   app.use('/api/documents/recent', recentDocumentsRoutes);
 
   app.use(notFoundHandler);
