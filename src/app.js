@@ -18,6 +18,7 @@ import linksRoutes from './routes/links.routes.js';
 // PHASE 12: AI CHAT ROUTES
 import aiChatsRoutes from './routes/ai-chats.routes.js';
 import archivesRoutes from './routes/archives.routes.js';
+import notesRoutes from './routes/notes.routes.js';
 import recentDocumentsRoutes from './routes/recent-documents.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
@@ -79,6 +80,8 @@ export function createApp() {
   app.use('/api/projects', aiChatsRoutes);
   // PHASE 13: ARCHIVE API
   app.use('/api/projects', archivesRoutes);
+  // PHASE 14: NOTES API
+  app.use('/api/projects', notesRoutes);
   app.use('/api/documents/recent', recentDocumentsRoutes);
 
   app.use(notFoundHandler);
