@@ -508,11 +508,13 @@ async function openProjectWorkspace(project) {
   modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => openDocumentUpload(project));
   modalRoot.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => showProjectCategory(project, button.dataset.category)));
   try {
-    const [folderData, documentData, imageData, linkData] = await Promise.all([
+    const [folderData, documentData, imageData, linkData, chatData] = await Promise.all([
       fetchFolders(project, null),
       fetchProjectDocuments(project).catch(() => ({ documents: [] })),
       fetchProjectImages(project).catch(() => ({ images: [] })),
-      fetchProjectLinks(project).catch(() => ({ links: [] }))
+      fetchProjectLinks(project).catch(() => ({ links: [] })),
+      fetchProjectChats(project).catch(() => ({ chats: [] }))
+      // PHASE 12: AI CHAT COUNT DATA
     ]);
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = projectFolderChips(project, folderData.folders || []);
@@ -523,6 +525,9 @@ async function openProjectWorkspace(project) {
     if (imageCount) imageCount.textContent = String((imageData.images || []).length);
     const linkCount = modalRoot.querySelector('[data-category="links"] .type-count');
     if (linkCount) linkCount.textContent = String((linkData.links || []).length);
+    const chatCount = modalRoot.querySelector('[data-category="chats"] .type-count');
+    if (chatCount) chatCount.textContent = String((chatData.chats || []).length);
+    // PHASE 12: AI CHAT COUNT DISPLAY
   } catch (error) {
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = `<span class="subfolder-empty">${escapeHtml(error.message || 'Folders could not be loaded.')}</span>`;
@@ -546,6 +551,11 @@ async function showProjectCategory(project, categoryId) {
     await showImagesCategory(project, type, view, home);
     return;
   }  // PHASE 11: links category dispatch
+  // PHASE 12: AI CHAT CATEGORY DISPATCH
+  if (categoryId === 'chats') {
+    await showChatsCategory(project, type, view, home);
+    return;
+  }
   if (categoryId === 'links') {
     await showLinksCategory(project, type, view, home);
     return;
@@ -919,6 +929,229 @@ function openLinkDelete(project, link) {
 }
 
 
+function projectChatsUrl(project) {
+  return `/api/projects/${encodeURIComponent(project.id)}/chats`;
+}
+
+async function fetchProjectChats(project) {
+  const response = await fetch(`${projectChatsUrl(project)}?folderId=all`, {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+  });
+  return readJson(response);
+}
+
+function safeConversationUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return '#';
+    return parsed.href;
+  } catch {
+    return '#';
+  }
+}
+
+const AI_CHAT_PLATFORMS = Object.freeze({
+  CHATGPT: { label: 'ChatGPT', short: 'GPT', tone: '#27866a', soft: '#e5f4ee' },
+  CLAUDE: { label: 'Claude', short: 'CL', tone: '#a66a3f', soft: '#f7eee7' },
+  GEMINI: { label: 'Gemini', short: 'GE', tone: '#5479b7', soft: '#eaf0fb' },
+  OTHER: { label: 'Other AI', short: 'AI', tone: '#8169a8', soft: '#f0ebf8' }
+});
+
+async function showChatsCategory(project, type, view, home) {
+  view.innerHTML = `
+    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('messageCircle', 'chat-category-icon')}</span><div><h3>AI Chats</h3><p>Saved ChatGPT, Claude, Gemini and other AI conversations.</p></div></div><div><button class="btn dark small" type="button" data-create-chat>＋ Save conversation</button></div></div>
+    <div class="document-list-status">Loading your AI conversations…</div><div class="item-list document-list" id="chatList"></div>`;
+  view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
+  view.querySelector('[data-create-chat]').addEventListener('click', () => openChatForm(project));
+
+  try {
+    const data = await fetchProjectChats(project);
+    const chats = Array.isArray(data.chats) ? data.chats : [];
+    const status = view.querySelector('.document-list-status');
+    const list = view.querySelector('#chatList');
+    if (!status || !list) return;
+    const total = data.totalChats ?? chats.length;
+    status.textContent = `${total} saved conversation${total === 1 ? '' : 's'}`;
+    list.classList.add('document-card-grid');
+    list.innerHTML = chats.length ? chats.map((chat) => {
+      const platform = AI_CHAT_PLATFORMS[chat.platform] || AI_CHAT_PLATFORMS.OTHER;
+      const externalUrl = safeConversationUrl(chat.conversationUrl);
+      const folderLabel = chat.folderPath || 'Project root';
+      const description = chat.description || 'No description added yet.';
+      const openAction = externalUrl !== '#'
+        ? `<a class="document-card-download chat-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open conversation</a>`
+        : '<span class="document-card-download">Conversation unavailable</span>';
+      return `<article class="document-library-card chat-library-card">
+        <button class="document-card-preview" type="button" data-chat-preview="${escapeHtml(chat.id)}" aria-label="View ${escapeHtml(chat.title)}">
+          <span class="document-card-cover chat-card-cover chat-platform-${chat.platform.toLowerCase()}" style="--chat-tone:${platform.tone};--chat-soft:${platform.soft}">
+            <span class="chat-cover-icon">${svgIcon('messageCircle', 'chat-cover-symbol')}</span>
+            <span class="document-cover-side"><span class="document-cover-label">AI CONVERSATION</span><span class="document-cover-hint">View saved details ${svgIcon('arrowRight', 'chat-preview-arrow')}</span></span>
+            <span class="document-cover-size">${escapeHtml(platform.label)}</span>
+          </span>
+          <span class="document-card-copy">
+            <span class="document-card-title">${escapeHtml(chat.title)}</span>
+            <span class="document-card-description">${escapeHtml(description)}</span>
+            <span class="document-card-filename chat-card-url"><span class="document-filename-label">URL</span>${escapeHtml(chat.domain || chat.conversationUrl)}</span>
+            <span class="document-card-location">${svgIcon('folder', 'chat-folder-icon')} ${escapeHtml(folderLabel)}</span>
+          </span>
+        </button>
+        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-chat-delete="${escapeHtml(chat.id)}">× <span>Delete</span></button></div>
+      </article>`;
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No AI conversations yet</strong>Save a ChatGPT, Claude, Gemini or other AI conversation to keep it with this project.</div>';
+
+    list.querySelectorAll('[data-chat-preview]').forEach((button) => button.addEventListener('click', () => {
+      const chat = chats.find((item) => item.id === button.dataset.chatPreview);
+      if (chat) openChatPreview(project, chat);
+    }));
+    list.querySelectorAll('[data-chat-delete]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const chat = chats.find((item) => item.id === button.dataset.chatDelete);
+      if (chat) openChatDelete(project, chat);
+    }));
+  } catch (error) {
+    const list = view.querySelector('#chatList');
+    const status = view.querySelector('.document-list-status');
+    if (status) status.textContent = 'AI conversations unavailable';
+    if (list) list.innerHTML = `<div class="item-empty"><strong>AI conversations could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
+}
+
+async function openChatForm(project, chat = null) {
+  const editing = Boolean(chat);
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
+  const platformOptions = Object.entries(AI_CHAT_PLATFORMS).map(([value, item]) => `<option value="${value}">${item.label}</option>`).join('');
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="chatFormTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　AI CHATS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="chatFormTitle" style="margin-top:18px">${editing ? 'Edit saved conversation' : 'Save an AI conversation'}</div><div class="modal-project-desc">Keep an AI conversation link with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
+      <div class="modal-body"><form class="form-grid" id="chatForm">
+        <div class="field"><label for="chatPlatform">AI PLATFORM</label><select id="chatPlatform" name="platform" required>${platformOptions}</select></div>
+        <div class="field"><label for="chatUrl">CONVERSATION URL</label><input id="chatUrl" name="conversationUrl" type="url" inputmode="url" maxlength="2048" required value="${escapeHtml(chat?.conversationUrl || '')}" placeholder="https://chatgpt.com/c/…"></div>
+        <div class="field"><label for="chatTitle">CONVERSATION TITLE</label><input id="chatTitle" name="title" maxlength="200" required value="${escapeHtml(chat?.title || '')}" placeholder="e.g. RUVIA model architecture discussion"></div>
+        <div class="field"><label for="chatDescription">DESCRIPTION (OPTIONAL)</label><textarea id="chatDescription" name="description" maxlength="2000" placeholder="What is useful about this conversation?">${escapeHtml(chat?.description || '')}</textarea></div>
+        <div class="field"><label for="chatFolder">SAVE INSIDE</label><select id="chatFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="form-error" id="chatFormError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">${editing ? 'Save changes' : 'Save conversation'}</button></div>
+      </form></div>
+    </section></div>`, '#chatPlatform');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#chatForm');
+  if (editing) {
+    form.elements.platform.value = chat.platform || 'OTHER';
+    if (chat.folderId) form.elements.folderId.value = chat.folderId;
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    const error = modalRoot.querySelector('#chatFormError');
+    error.hidden = true;
+    if (safeConversationUrl(form.elements.conversationUrl.value.trim()) === '#') {
+      error.textContent = 'Enter a valid HTTP or HTTPS conversation URL without embedded credentials.';
+      error.hidden = false;
+      return;
+    }
+    if (!form.elements.title.value.trim()) {
+      error.textContent = 'Enter a title for this conversation.';
+      error.hidden = false;
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = 'Saving…';
+    try {
+      const payload = {
+        platform: form.elements.platform.value,
+        conversationUrl: form.elements.conversationUrl.value.trim(),
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        folderId: form.elements.folderId.value || 'root'
+      };
+      const endpoint = editing
+        ? `${projectChatsUrl(project)}/${encodeURIComponent(chat.id)}`
+        : projectChatsUrl(project);
+      await sendMutation(endpoint, editing ? 'PATCH' : 'POST', payload);
+      closeModal();
+      showToast(editing ? 'Conversation details updated.' : 'AI conversation saved successfully.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'chats');
+    } catch (saveError) {
+      error.textContent = saveError.message || 'The AI conversation could not be saved.';
+      error.hidden = false;
+      submit.disabled = false;
+      submit.textContent = editing ? 'Save changes' : 'Save conversation';
+    }
+  });
+}
+
+function openChatPreview(project, chat) {
+  const externalUrl = safeConversationUrl(chat.conversationUrl);
+  const platform = AI_CHAT_PLATFORMS[chat.platform] || AI_CHAT_PLATFORMS.OTHER;
+  const openAction = externalUrl !== '#'
+    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open conversation</a>`
+    : '<span class="btn light small" aria-disabled="true">Conversation unavailable</span>';
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop>
+      <section class="project-modal chat-preview-modal" role="dialog" aria-modal="true" aria-labelledby="chatPreviewTitle">
+        <header class="modal-hero document-preview-hero">
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　AI CHATS　/　DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">×</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="chatPreviewTitle">${escapeHtml(chat.title)}</div><div class="modal-project-desc">${escapeHtml(platform.label)}</div></div><span class="document-preview-type">AI CHAT</span></div>
+          <div class="document-preview-toolbar">${openAction}<button class="btn light small" id="editPreviewChat" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewChat" type="button">Delete</button></div>
+        </header>
+        <div class="modal-body chat-preview-body">
+          <div class="chat-preview-panel"><span class="chat-preview-label">AI PLATFORM</span><p class="chat-preview-value">${escapeHtml(platform.label)}</p><span class="chat-preview-label">CONVERSATION URL</span><p class="chat-preview-url">${escapeHtml(chat.conversationUrl)}</p><span class="chat-preview-label">DESCRIPTION</span><p class="chat-preview-description">${escapeHtml(chat.description || 'No description added yet.')}</p><span class="chat-preview-label">FOLDER</span><p class="chat-preview-description">${escapeHtml(chat.folderPath || 'Project root')}</p></div>
+          <p class="document-preview-note">This details view does not embed third-party AI conversations. Open the original conversation in a separate tab.</p>
+        </div>
+      </section>
+    </div>`, '[data-modal-close]');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#editPreviewChat').addEventListener('click', () => openChatForm(project, chat));
+  modalRoot.querySelector('#deletePreviewChat').addEventListener('click', () => openChatDelete(project, chat));
+}
+
+function openChatDelete(project, chat) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="chatDeleteTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE AI CONVERSATION</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="chatDeleteTitle" style="margin-top:18px">Move this conversation out?</div><div class="modal-project-desc">${escapeHtml(chat.title)}</div></header>
+      <div class="modal-body"><p class="item-empty">This is a soft delete. The saved conversation record is retained for future recovery.</p><div class="form-error" id="chatDeleteError" role="alert" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmChatDelete" type="button">Move to deleted</button></div></div>
+    </section></div>`, '#confirmChatDelete');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#confirmChatDelete').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const error = modalRoot.querySelector('#chatDeleteError');
+    button.disabled = true;
+    button.textContent = 'Removing…';
+    error.hidden = true;
+    try {
+      await sendMutation(`${projectChatsUrl(project)}/${encodeURIComponent(chat.id)}`, 'DELETE');
+      closeModal();
+      showToast('AI conversation moved to deleted items.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'chats');
+    } catch (deleteError) {
+      error.textContent = deleteError.message || 'The saved conversation could not be removed.';
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = 'Move to deleted';
+    }
+  });
+}
+
+
+// PHASE 12: AI CHAT MANAGEMENT UI
 function uploadRawImage(url, file, csrfToken, progressCallback) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();

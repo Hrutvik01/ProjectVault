@@ -642,3 +642,69 @@
 @media (prefers-reduced-motion: reduce) {
   .link-cover-icon, .link-card-open { transition: none; }
 }
+
+/* PHASE 12 — AI conversation cards and private details panel. */
+.chat-card-cover {
+  min-height: 98px;
+  background: linear-gradient(135deg, var(--chat-soft, #f0ebf8) 0%, #fbfafc 100%);
+}
+.chat-cover-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 13px;
+  color: var(--chat-tone, #8169a8);
+  background: rgba(255,255,255,.84);
+  box-shadow: 0 5px 13px rgba(64, 59, 82, .10);
+}
+.chat-cover-symbol { width: 25px; height: 25px; stroke-width: 1.8; }
+.chat-card-cover .document-cover-label { color: var(--chat-tone, #8169a8); }
+.chat-card-cover .document-cover-size { color: var(--chat-tone, #8169a8); }
+.chat-card-url {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.chat-folder-icon { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+.chat-preview-arrow { width: 11px; height: 11px; vertical-align: -2px; }
+.chat-category-icon { width: 20px; height: 20px; }
+.chat-card-open { color: var(--chat-tone, #76619a); border-color: #e7e0f0; background: #faf8fd; }
+.chat-card-open:hover { border-color: #d6cbe7; background: #f2edf9; }
+.chat-preview-modal { width: min(780px, 100%); }
+.chat-preview-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 17px 18px; }
+.chat-preview-panel {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid #e8e3ef;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fdfcff, #f7f4fa);
+}
+.chat-preview-label { color: #9b91a6; font-size: 8px; font-weight: 850; letter-spacing: .9px; }
+.chat-preview-value { margin: 0 0 6px; color: #66527f; font-size: 11px; font-weight: 750; }
+.chat-preview-url { margin: 0 0 6px; color: #66527f; font-size: 11px; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+.chat-preview-description { margin: 0 0 7px; color: #68727b; font-size: 10px; line-height: 1.65; overflow-wrap: anywhere; }
+:root[data-theme="dark"] .chat-card-cover { border-color: #554b63; background: linear-gradient(135deg, #3d3447, #302c38); }
+:root[data-theme="dark"] .chat-cover-icon { color: #c7b2e4; border-color: #655975; background: #463c50; }
+:root[data-theme="dark"] .chat-card-cover .document-cover-label,
+:root[data-theme="dark"] .chat-card-cover .document-cover-size { color: #d4c4e8; }
+:root[data-theme="dark"] .chat-card-open { color: #d2c0e8; border-color: #5b4e6c; background: #3b3345; }
+:root[data-theme="dark"] .chat-preview-panel { border-color: #50465b; background: linear-gradient(145deg, #352f3c, #302c36); }
+:root[data-theme="dark"] .chat-preview-value,
+:root[data-theme="dark"] .chat-preview-url { color: #d4c2e8; }
+:root[data-theme="dark"] .chat-preview-description { color: #c5bdcd; }
+@media (max-width: 620px) {
+  .chat-card-cover { min-height: 84px; }
+  .chat-cover-icon { width: 39px; height: 39px; flex-basis: 39px; }
+  .chat-cover-symbol { width: 21px; height: 21px; }
+  .chat-preview-body { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-cover-icon, .chat-card-open { transition: none; }
+}
