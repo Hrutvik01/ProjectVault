@@ -508,10 +508,11 @@ async function openProjectWorkspace(project) {
   modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => openDocumentUpload(project));
   modalRoot.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => showProjectCategory(project, button.dataset.category)));
   try {
-    const [folderData, documentData, imageData] = await Promise.all([
+    const [folderData, documentData, imageData, linkData] = await Promise.all([
       fetchFolders(project, null),
       fetchProjectDocuments(project).catch(() => ({ documents: [] })),
-      fetchProjectImages(project).catch(() => ({ images: [] }))
+      fetchProjectImages(project).catch(() => ({ images: [] })),
+      fetchProjectLinks(project).catch(() => ({ links: [] }))
     ]);
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = projectFolderChips(project, folderData.folders || []);
@@ -520,6 +521,8 @@ async function openProjectWorkspace(project) {
     if (documentCount) documentCount.textContent = String((documentData.documents || []).length);
     const imageCount = modalRoot.querySelector('[data-category="images"] .type-count');
     if (imageCount) imageCount.textContent = String((imageData.images || []).length);
+    const linkCount = modalRoot.querySelector('[data-category="links"] .type-count');
+    if (linkCount) linkCount.textContent = String((linkData.links || []).length);
   } catch (error) {
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = `<span class="subfolder-empty">${escapeHtml(error.message || 'Folders could not be loaded.')}</span>`;
@@ -542,7 +545,12 @@ async function showProjectCategory(project, categoryId) {
   if (categoryId === 'images') {
     await showImagesCategory(project, type, view, home);
     return;
+  }  // PHASE 11: links category dispatch
+  if (categoryId === 'links') {
+    await showLinksCategory(project, type, view, home);
+    return;
   }
+
 
   view.innerHTML = `
     <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
@@ -702,6 +710,214 @@ async function showImagesCategory(project, type, view, home) {
     if (list) list.innerHTML = `<div class="item-empty"><strong>Images could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
   }
 }
+
+function projectLinksUrl(project) {
+  return `/api/projects/${encodeURIComponent(project.id)}/links`;
+}
+
+async function fetchProjectLinks(project) {
+  const response = await fetch(`${projectLinksUrl(project)}?folderId=all`, {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+  });
+  return readJson(response);
+}
+
+function safeExternalUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return '#';
+    return parsed.href;
+  } catch {
+    return '#';
+  }
+}
+
+async function showLinksCategory(project, type, view, home) {
+  view.innerHTML = `
+    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('link', 'link-category-icon')}</span><div><h3>Links</h3><p>Websites, GitHub repositories, articles and useful references saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-create-link>＋ Save link</button></div></div>
+    <div class="document-list-status">Loading your links…</div><div class="item-list document-list" id="linkList"></div>`;
+  view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
+  view.querySelector('[data-create-link]').addEventListener('click', () => openLinkForm(project));
+
+  try {
+    const data = await fetchProjectLinks(project);
+    const links = Array.isArray(data.links) ? data.links : [];
+    const status = view.querySelector('.document-list-status');
+    const list = view.querySelector('#linkList');
+    if (!status || !list) return;
+    const total = data.totalLinks ?? links.length;
+    status.textContent = `${total} saved link${total === 1 ? '' : 's'}`;
+    list.classList.add('document-card-grid');
+    list.innerHTML = links.length ? links.map((link) => {
+      const externalUrl = safeExternalUrl(link.url);
+      const folderLabel = link.folderPath || 'Project root';
+      const description = link.description || 'No description added yet.';
+      const openAction = externalUrl !== '#'
+        ? `<a class="document-card-download link-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open website</a>`
+        : '<span class="document-card-download">Website unavailable</span>';
+      return `<article class="document-library-card link-library-card">
+        <button class="document-card-preview" type="button" data-link-preview="${escapeHtml(link.id)}" aria-label="View saved link ${escapeHtml(link.title)}">
+          <span class="document-card-cover link-card-cover">
+            <span class="link-cover-icon">${svgIcon('link', 'link-cover-symbol')}</span>
+            <span class="document-cover-side"><span class="document-cover-label">SAVED WEBSITE</span><span class="document-cover-hint">View link details ${svgIcon('arrowRight', 'link-preview-arrow')}</span></span>
+            <span class="document-cover-size">${escapeHtml(link.domain || 'WEBSITE')}</span>
+          </span>
+          <span class="document-card-copy">
+            <span class="document-card-title">${escapeHtml(link.title)}</span>
+            <span class="document-card-description">${escapeHtml(description)}</span>
+            <span class="document-card-filename link-card-url"><span class="document-filename-label">URL</span>${escapeHtml(link.url)}</span>
+            <span class="document-card-location">${svgIcon('folder', 'link-folder-icon')} ${escapeHtml(folderLabel)}</span>
+          </span>
+        </button>
+        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-link-delete="${escapeHtml(link.id)}">× <span>Delete</span></button></div>
+      </article>`;
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No links yet</strong>Save a website, GitHub repository, article or documentation page to keep it with this project.</div>';
+
+    list.querySelectorAll('[data-link-preview]').forEach((button) => button.addEventListener('click', () => {
+      const link = links.find((item) => item.id === button.dataset.linkPreview);
+      if (link) openLinkPreview(project, link);
+    }));
+    list.querySelectorAll('[data-link-delete]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const link = links.find((item) => item.id === button.dataset.linkDelete);
+      if (link) openLinkDelete(project, link);
+    }));
+  } catch (error) {
+    const list = view.querySelector('#linkList');
+    const status = view.querySelector('.document-list-status');
+    if (status) status.textContent = 'Links unavailable';
+    if (list) list.innerHTML = `<div class="item-empty"><strong>Links could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
+}
+
+async function openLinkForm(project, link = null) {
+  const editing = Boolean(link);
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="linkFormTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　LINKS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="linkFormTitle" style="margin-top:18px">${editing ? 'Edit saved link' : 'Save a website'}</div><div class="modal-project-desc">Keep a useful website with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
+      <div class="modal-body"><form class="form-grid" id="linkForm">
+        <div class="field"><label for="linkUrl">WEBSITE URL</label><input id="linkUrl" name="url" type="url" inputmode="url" maxlength="2048" required value="${escapeHtml(link?.url || '')}" placeholder="https://example.com/documentation"></div>
+        <div class="field"><label for="linkTitle">LINK TITLE</label><input id="linkTitle" name="title" maxlength="200" required value="${escapeHtml(link?.title || '')}" placeholder="e.g. API documentation"></div>
+        <div class="field"><label for="linkDescription">DESCRIPTION (OPTIONAL)</label><textarea id="linkDescription" name="description" maxlength="2000" placeholder="Why this link matters to the project…">${escapeHtml(link?.description || '')}</textarea></div>
+        <div class="field"><label for="linkFolder">SAVE INSIDE</label><select id="linkFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="form-error" id="linkFormError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">${editing ? 'Save changes' : 'Save link'}</button></div>
+      </form></div>
+    </section></div>`, '#linkUrl');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#linkForm');
+  if (editing && link.folderId) form.elements.folderId.value = link.folderId;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    const error = modalRoot.querySelector('#linkFormError');
+    error.hidden = true;
+    const normalizedUrl = safeExternalUrl(form.elements.url.value.trim());
+    if (normalizedUrl === '#') {
+      error.textContent = 'Enter a valid website address beginning with http:// or https://.';
+      error.hidden = false;
+      return;
+    }
+    if (!form.elements.title.value.trim()) {
+      error.textContent = 'Enter a title for this link.';
+      error.hidden = false;
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = editing ? 'Saving…' : 'Saving…';
+    try {
+      const payload = {
+        url: form.elements.url.value.trim(),
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        folderId: form.elements.folderId.value || 'root'
+      };
+      const endpoint = editing
+        ? `${projectLinksUrl(project)}/${encodeURIComponent(link.id)}`
+        : projectLinksUrl(project);
+      await sendMutation(endpoint, editing ? 'PATCH' : 'POST', payload);
+      closeModal();
+      showToast(editing ? 'Link details updated.' : 'Link saved successfully.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'links');
+    } catch (saveError) {
+      error.textContent = saveError.message || 'The link could not be saved.';
+      error.hidden = false;
+      submit.disabled = false;
+      submit.textContent = editing ? 'Save changes' : 'Save link';
+    }
+  });
+}
+
+function openLinkPreview(project, link) {
+  const externalUrl = safeExternalUrl(link.url);
+  const openAction = externalUrl !== '#'
+    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open website</a>`
+    : '<span class="btn light small" aria-disabled="true">Website unavailable</span>';
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop>
+      <section class="project-modal link-preview-modal" role="dialog" aria-modal="true" aria-labelledby="linkPreviewTitle">
+        <header class="modal-hero document-preview-hero">
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　LINKS　/　DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">×</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="linkPreviewTitle">${escapeHtml(link.title)}</div><div class="modal-project-desc">${escapeHtml(link.domain || 'Saved website')}</div></div><span class="document-preview-type">LINK</span></div>
+          <div class="document-preview-toolbar">${openAction}<button class="btn light small" id="editPreviewLink" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewLink" type="button">Delete</button></div>
+        </header>
+        <div class="modal-body link-preview-body">
+          <div class="link-preview-panel"><span class="link-preview-label">SAVED ADDRESS</span><p class="link-preview-url">${escapeHtml(link.url)}</p><span class="link-preview-label">DESCRIPTION</span><p class="link-preview-description">${escapeHtml(link.description || 'No description added yet.')}</p><span class="link-preview-label">FOLDER</span><p class="link-preview-description">${escapeHtml(link.folderPath || 'Project root')}</p></div>
+          <p class="document-preview-note">This details view does not embed third-party webpages. Open the website in a separate tab to view its live content.</p>
+        </div>
+      </section>
+    </div>`, '[data-modal-close]');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#editPreviewLink').addEventListener('click', () => openLinkForm(project, link));
+  modalRoot.querySelector('#deletePreviewLink').addEventListener('click', () => openLinkDelete(project, link));
+}
+
+function openLinkDelete(project, link) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="linkDeleteTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE SAVED LINK</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="linkDeleteTitle" style="margin-top:18px">Move this link out?</div><div class="modal-project-desc">${escapeHtml(link.title)}</div></header>
+      <div class="modal-body"><p class="item-empty">This is a soft delete. The saved link record is retained for future recovery.</p><div class="form-error" id="linkDeleteError" role="alert" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmLinkDelete" type="button">Move to deleted</button></div></div>
+    </section></div>`, '#confirmLinkDelete');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#confirmLinkDelete').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const error = modalRoot.querySelector('#linkDeleteError');
+    button.disabled = true;
+    button.textContent = 'Removing…';
+    error.hidden = true;
+    try {
+      await sendMutation(`${projectLinksUrl(project)}/${encodeURIComponent(link.id)}`, 'DELETE');
+      closeModal();
+      showToast('Link moved to deleted items.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'links');
+    } catch (deleteError) {
+      error.textContent = deleteError.message || 'The saved link could not be removed.';
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = 'Move to deleted';
+    }
+  });
+}
+
 
 function uploadRawImage(url, file, csrfToken, progressCallback) {
   return new Promise((resolve, reject) => {
