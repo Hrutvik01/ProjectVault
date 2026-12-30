@@ -44,6 +44,7 @@ function chatDto(resource, folderPath = '') {
     folderId: resource.folderId ? String(resource.folderId) : null,
     folderPath,
     type: 'AI_CHAT',
+    isFavorite: resource.isFavorite === true,
     title: resource.title,
     description: resource.description || '',
     platform,
@@ -102,7 +103,7 @@ export async function listProjectAiChats(req, res) {
 
     const [chats, folderPaths, totalChats] = await Promise.all([
       Resource.find(query)
-        .select('projectId folderId title description aiChat.platform aiChat.conversationUrl createdAt updatedAt')
+        .select('projectId folderId title description aiChat.platform aiChat.conversationUrl isFavorite createdAt updatedAt')
         .sort({ createdAt: -1, _id: -1 })
         .lean(),
       getFolderPaths(projectId),

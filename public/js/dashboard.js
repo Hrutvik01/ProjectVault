@@ -65,6 +65,9 @@ const TYPES = Object.freeze([
 let projects = [];
 let currentView = 'projects';
 let searchText = '';
+let discoveryType = 'all';
+let discoverySort = 'recent';
+let discoveryRequestSequence = 0;
 let toastTimer = null;
 let previousFocus = null;
 
@@ -266,26 +269,34 @@ async function renderRecentPanel() {
 
 function render() {
   projectGrid.classList.add('document-card-grid');
-  const filtered = projects.filter((project) =>
-    `${project.name || ''} ${project.description || ''}`.toLowerCase().includes(searchText)
-  );
-  let visible = filtered;
-  if (currentView === 'favorites') visible = filtered.filter((project) => project.isFavorite === true);
-  if (currentView === 'projects') {
-    sectionTitle.textContent = 'Your projects';
-    projectGrid.innerHTML = visible.map(projectCard).join('') + (visible.length === 0
-      ? '<div class="empty-projects"><strong>Your project space is ready.</strong>Create a project to give your folders, documents, links, notes and other resources a home.</div>' : '') + addCard();
-    projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
-  } else if (currentView === 'favorites') {
-    sectionTitle.textContent = 'Favorite projects';
-    projectGrid.innerHTML = visible.map(projectCard).join('') + (visible.length === 0
-      ? '<div class="empty-projects"><strong>No favorite projects yet.</strong>Use a projectÃ¢â‚¬â„¢s options menu to add it to favorites.</div>' : '');
-    projectCount.textContent = `${visible.length} favorites`;
+  if (currentView === 'search' || currentView === 'favorites') {
+    const mode = currentView;
+    sectionTitle.textContent = mode === 'favorites' ? 'Favorites' : 'Search results';
+    projectGrid.innerHTML = discoveryShellMarkup(mode);
+    projectCount.textContent = mode === 'favorites' ? 'Loading favorites...' : 'Enter at least 2 characters';
+    attachDiscoveryFilters(mode);
+    if (mode === 'favorites' || searchText.length >= 2) loadDiscoveryItems(mode);
+    else {
+      discoveryRequestSequence += 1;
+      const status = projectGrid.querySelector('#discoveryStatus');
+      if (status) status.textContent = 'Type at least 2 characters to search projects and all saved resource types.';
+    }
   } else {
-    sectionTitle.textContent = 'Recently added';
-    projectGrid.innerHTML = '<div class="empty-projects"><strong>Loading recent documentsÃ¢â‚¬Â¦</strong>Your latest saved documents will appear here.</div>';
-    projectCount.textContent = 'Recent documents';
-    loadRecentDocumentCards();
+    const normalizedSearch = searchText.toLowerCase();
+    const visible = projects.filter((project) =>
+      `${project.name || ''} ${project.description || ''}`.toLowerCase().includes(normalizedSearch)
+    );
+    if (currentView === 'projects') {
+      sectionTitle.textContent = 'Your projects';
+      projectGrid.innerHTML = visible.map(projectCard).join('') + (visible.length === 0
+        ? '<div class="empty-projects"><strong>Your project space is ready.</strong>Create a project to give your folders, documents, links, notes and other resources a home.</div>' : '') + addCard();
+      projectCount.textContent = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
+    } else {
+      sectionTitle.textContent = 'Recently added';
+      projectGrid.innerHTML = '<div class="empty-projects"><strong>Loading recent documents...</strong>Your latest saved documents will appear here.</div>';
+      projectCount.textContent = 'Recent documents';
+      loadRecentDocumentCards();
+    }
   }
   projectGrid.setAttribute('aria-busy', 'false');
   document.querySelectorAll('[data-view]').forEach((button) => {
@@ -293,7 +304,6 @@ function render() {
   });
   renderRecentPanel();
 }
-
 function projectMenuMarkup(project) {
   const id = escapeHtml(project.id);
   return `<div class="project-menu" data-menu-for="${id}" role="menu">
@@ -311,6 +321,9 @@ function closeProjectMenus() {
 async function handleGridClick(event) {
   const create = event.target.closest('#addProject');
   if (create) { openProjectForm('create'); return; }
+
+  const discoveryButton = event.target.closest('[data-discovery-open]');
+  if (discoveryButton) { await openDiscoveryResource(discoveryButton); return; }
 
   const menuButton = event.target.closest('[data-project-menu]');
   if (menuButton) {
@@ -650,7 +663,7 @@ async function showDocumentsCategory(project, type, view, home) {
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download" href="${baseUrl}/download" download>Ã¢â€ â€œ Download</a>
+          ${resourceFavoriteButton(document)}<a class="document-card-download" href="${baseUrl}/download" download>Ã¢â€ â€œ Download</a>
           <button class="document-card-delete" type="button" data-document-delete="${escapeHtml(document.id)}">Ãƒâ€” <span>Delete</span></button>
         </div>
       </article>`;
@@ -723,7 +736,7 @@ async function showImagesCategory(project, type, view, home) {
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download" href="${baseUrl}/download" download>Ã¢â€ â€œ Download</a>
+          ${resourceFavoriteButton(image)}<a class="document-card-download" href="${baseUrl}/download" download>Ã¢â€ â€œ Download</a>
           <button class="document-card-delete" type="button" data-image-delete="${escapeHtml(image.id)}">Ãƒâ€” <span>Delete</span></button>
         </div>
       </article>`;
@@ -805,7 +818,7 @@ async function showLinksCategory(project, type, view, home) {
             <span class="document-card-location">${svgIcon('folder', 'link-folder-icon')} ${escapeHtml(folderLabel)}</span>
           </span>
         </button>
-        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-link-delete="${escapeHtml(link.id)}">Ãƒâ€” <span>Delete</span></button></div>
+        <div class="document-card-actions">${resourceFavoriteButton(link)}${openAction}<button class="document-card-delete" type="button" data-link-delete="${escapeHtml(link.id)}">Ãƒâ€” <span>Delete</span></button></div>
       </article>`;
     }).join('') : '<div class="item-empty document-empty-state"><strong>No links yet</strong>Save a website, GitHub repository, article or documentation page to keep it with this project.</div>';
 
@@ -1021,7 +1034,7 @@ async function showChatsCategory(project, type, view, home) {
             <span class="document-card-location">${svgIcon('folder', 'chat-folder-icon')} ${escapeHtml(folderLabel)}</span>
           </span>
         </button>
-        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-chat-delete="${escapeHtml(chat.id)}">Ãƒâ€” <span>Delete</span></button></div>
+        <div class="document-card-actions">${resourceFavoriteButton(chat)}${openAction}<button class="document-card-delete" type="button" data-chat-delete="${escapeHtml(chat.id)}">Ãƒâ€” <span>Delete</span></button></div>
       </article>`;
     }).join('') : '<div class="item-empty document-empty-state"><strong>No AI conversations yet</strong>Save a ChatGPT, Claude, Gemini or other AI conversation to keep it with this project.</div>';
 
@@ -1679,8 +1692,148 @@ async function lockWorkspace() {
   }
 }
 
+function resourceFavoriteButton(resource) {
+  const favorite = resource.isFavorite === true;
+  return `<button class="resource-favorite-toggle ${favorite ? 'is-favorite' : ''}" type="button" data-resource-favorite="${escapeHtml(resource.id)}" data-resource-favorite-state="${favorite}" aria-pressed="${favorite}" title="${favorite ? 'Remove from favorites' : 'Add to favorites'}">${svgIcon('star', 'resource-favorite-icon')}<span>${favorite ? 'Saved' : 'Favorite'}</span></button>`;
+}
+
+const DISCOVERY_TYPES = Object.freeze([
+  ['all', 'Everything'], ['projects', 'Projects'], ['documents', 'Documents'], ['images', 'Images'],
+  ['links', 'Links'], ['chats', 'AI Chats'], ['archives', 'Archives'], ['notes', 'Notes']
+]);
+const DISCOVERY_ICONS = Object.freeze({
+  documents: 'fileText', images: 'image', links: 'link', chats: 'messageCircle', archives: 'archive', notes: 'stickyNote'
+});
+
+function discoveryShellMarkup(mode) {
+  const typeOptions = DISCOVERY_TYPES.map(([value, label]) =>
+    `<option value="${value}" ${discoveryType === value ? 'selected' : ''}>${label}</option>`
+  ).join('');
+  return `<div class="discovery-page" data-discovery-mode="${mode}">
+    <div class="discovery-toolbar">
+      <label class="discovery-filter"><span>TYPE</span><select id="discoveryType" data-discovery-type>${typeOptions}</select></label>
+      <label class="discovery-filter"><span>SORT BY</span><select id="discoverySort" data-discovery-sort><option value="recent" ${discoverySort === 'recent' ? 'selected' : ''}>Recently updated</option><option value="oldest" ${discoverySort === 'oldest' ? 'selected' : ''}>Oldest updated</option><option value="title" ${discoverySort === 'title' ? 'selected' : ''}>Title A–Z</option></select></label>
+    </div>
+    <div class="discovery-status" id="discoveryStatus">${mode === 'favorites' ? 'Loading favorites...' : 'Searching...'}</div>
+    <section class="discovery-section" id="discoveryProjectSection"><div class="discovery-section-head"><strong>Projects</strong><span id="discoveryProjectCount">0</span></div><div class="discovery-project-grid document-card-grid" id="discoveryProjectResults"></div></section>
+    <section class="discovery-section" id="discoveryResourceSection"><div class="discovery-section-head"><strong>Saved resources</strong><span id="discoveryResourceCount">0</span></div><div class="discovery-resource-grid document-card-grid" id="discoveryResourceResults"></div></section>
+  </div>`;
+}
+
+function discoveryResourceCard(resource) {
+  const icon = DISCOVERY_ICONS[resource.type] || 'fileText';
+  const projectLabel = resource.projectName || 'Project';
+  const location = resource.folderPath || 'Project root';
+  const preview = resource.previewText || resource.typeLabel || 'Saved resource';
+  const meta = resource.domain || resource.fileName || resource.platform || resource.contentFormat || resource.typeLabel;
+  return `<article class="document-library-card discovery-resource-card">
+    <button class="document-card-preview" type="button" data-discovery-open="${escapeHtml(resource.id)}" data-discovery-project="${escapeHtml(resource.projectId)}" data-discovery-type="${escapeHtml(resource.type)}" aria-label="Open ${escapeHtml(resource.title)} in ${escapeHtml(projectLabel)}">
+      <span class="document-card-cover discovery-resource-cover discovery-cover-${escapeHtml(resource.type)}">
+        <span class="discovery-resource-icon">${svgIcon(icon, 'discovery-type-icon')}</span>
+        <span class="document-cover-side"><span class="document-cover-label">${escapeHtml(resource.typeLabel || 'RESOURCE').toUpperCase()}</span><span class="document-cover-hint">Open saved item ${svgIcon('arrowRight', 'discovery-open-arrow')}</span></span>
+        <span class="document-cover-size">${escapeHtml(resource.typeLabel || 'RESOURCE')}</span>
+      </span>
+      <span class="document-card-copy"><span class="document-card-title">${escapeHtml(resource.title)}</span><span class="document-card-description">${escapeHtml(resource.description || preview)}</span><span class="document-card-filename"><span class="document-filename-label">PROJECT</span>${escapeHtml(projectLabel)}</span><span class="document-card-location">${svgIcon('folder', 'discovery-folder-icon')} ${escapeHtml(location)}${meta ? ` · ${escapeHtml(meta)}` : ''}</span></span>
+    </button>
+    <div class="document-card-actions"><span class="discovery-resource-kind">${escapeHtml(resource.typeLabel || 'Resource')}</span>${resourceFavoriteButton(resource)}</div>
+  </article>`;
+}
+
+function attachDiscoveryFilters(mode) {
+  const type = projectGrid.querySelector('[data-discovery-type]');
+  const sort = projectGrid.querySelector('[data-discovery-sort]');
+  type?.addEventListener('change', () => { discoveryType = type.value; loadDiscoveryItems(mode); });
+  sort?.addEventListener('change', () => { discoverySort = sort.value; loadDiscoveryItems(mode); });
+}
+
+async function loadDiscoveryItems(mode) {
+  const requestId = ++discoveryRequestSequence;
+  const status = projectGrid.querySelector('#discoveryStatus');
+  if (status) status.textContent = mode === 'favorites' ? 'Loading your favorites...' : 'Searching your workspace...';
+  await new Promise((resolve) => window.setTimeout(resolve, 180));
+  if (requestId !== discoveryRequestSequence || currentView !== mode) return;
+  const params = new URLSearchParams({ type: discoveryType, sort: discoverySort });
+  const endpoint = mode === 'favorites' ? `/api/favorites?${params}` : `/api/search?${params}&q=${encodeURIComponent(searchText)}`;
+  try {
+    const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+    const data = await readJson(response);
+    if (requestId !== discoveryRequestSequence || currentView !== mode) return;
+    const projectRows = Array.isArray(data.projects) ? data.projects : [];
+    const resourceRows = Array.isArray(data.resources) ? data.resources : [];
+    const projectSection = projectGrid.querySelector('#discoveryProjectSection');
+    const resourceSection = projectGrid.querySelector('#discoveryResourceSection');
+    const projectResults = projectGrid.querySelector('#discoveryProjectResults');
+    const resourceResults = projectGrid.querySelector('#discoveryResourceResults');
+    const projectCountNode = projectGrid.querySelector('#discoveryProjectCount');
+    const resourceCountNode = projectGrid.querySelector('#discoveryResourceCount');
+    if (!projectResults || !resourceResults) return;
+    projectResults.innerHTML = projectRows.map((project) => projectCard(projects.find((item) => item.id === project.id) || project)).join('') || '<div class="item-empty document-empty-state">No matching projects.</div>';
+    resourceResults.innerHTML = resourceRows.map(discoveryResourceCard).join('') || '<div class="item-empty document-empty-state">No matching saved resources.</div>';
+    if (projectSection) projectSection.hidden = discoveryType !== 'all' && discoveryType !== 'projects';
+    if (resourceSection) resourceSection.hidden = discoveryType === 'projects';
+    if (projectCountNode) projectCountNode.textContent = String(projectRows.length);
+    if (resourceCountNode) resourceCountNode.textContent = String(resourceRows.length);
+    const total = projectRows.length + resourceRows.length;
+    if (status) status.textContent = mode === 'favorites'
+      ? `${total} favorite item${total === 1 ? '' : 's'} · projects and resources`
+      : `${total} result${total === 1 ? '' : 's'} for “${searchText}”`;
+    projectCount.textContent = `${total} ${mode === 'favorites' ? 'favorites' : 'results'}`;
+  } catch (error) {
+    if (requestId !== discoveryRequestSequence) return;
+    if (status) status.textContent = error.message || 'Search is temporarily unavailable.';
+    projectCount.textContent = 'Unavailable';
+  }
+}
+
+async function openDiscoveryResource(button) {
+  const projectId = button.dataset.discoveryProject;
+  const resourceId = button.dataset.discoveryOpen;
+  const category = button.dataset.discoveryType;
+  const project = projects.find((item) => item.id === projectId);
+  if (!project || !resourceId) { showToast('This saved resource is no longer available.'); return; }
+  await openProjectWorkspace(project);
+  await showProjectCategory(project, category);
+  const selectorByType = {
+    documents: 'document', images: 'image', links: 'link', chats: 'chat', archives: 'archive', notes: 'note'
+  };
+  const selector = selectorByType[category];
+  const preview = selector ? modalRoot.querySelector(`[data-${selector}-preview="${resourceId}"]`) : null;
+  if (preview) preview.click();
+  else showToast('The resource is not available in its project library.');
+}
+
+async function updateResourceFavorite(button) {
+  const resourceId = button.dataset.resourceFavorite;
+  if (!resourceId) return;
+  const wasFavorite = button.dataset.resourceFavoriteState === 'true';
+  button.disabled = true;
+  try {
+    const result = await sendMutation(`/api/resources/${encodeURIComponent(resourceId)}/favorite`, 'PATCH', { isFavorite: !wasFavorite });
+    const isFavorite = result.isFavorite === true;
+    document.querySelectorAll(`[data-resource-favorite="${resourceId}"]`).forEach((control) => {
+      control.dataset.resourceFavoriteState = String(isFavorite);
+      control.classList.toggle('is-favorite', isFavorite);
+      control.setAttribute('aria-pressed', String(isFavorite));
+      control.title = isFavorite ? 'Remove from favorites' : 'Add to favorites';
+      const label = control.querySelector('span');
+      if (label) label.textContent = isFavorite ? 'Saved' : 'Favorite';
+      control.disabled = false;
+    });
+    showToast(isFavorite ? 'Added to favorites.' : 'Removed from favorites.');
+    if (currentView === 'favorites' && !isFavorite) loadDiscoveryItems('favorites');
+    else if (currentView === 'search') loadDiscoveryItems('search');
+  } catch (error) {
+    button.disabled = false;
+    showToast(error.message || 'Favorite status could not be updated.');
+  }
+}
+
 function setView(view) {
   currentView = view;
+  searchText = '';
+  if (searchInput) searchInput.value = '';
+  discoveryType = 'all';
+  discoverySort = 'recent';
   closeProjectMenus();
   render();
 }
@@ -1693,12 +1846,24 @@ document.querySelector('#quickCapture')?.addEventListener('click', () => showToa
 document.querySelector('#quickFavorites')?.addEventListener('click', () => setView('favorites'));
 document.querySelector('#captureNav')?.addEventListener('click', () => showToast('Quick capture will be connected in the resource-management phases.'));
 document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
-searchInput?.addEventListener('input', (event) => { searchText = event.target.value.trim().toLowerCase(); render(); });
+searchInput?.addEventListener('input', (event) => {
+  searchText = event.target.value.trim();
+  currentView = searchText ? 'search' : 'projects';
+  discoveryType = 'all';
+  render();
+});
 logoutButton?.addEventListener('click', lockWorkspace);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && modalRoot.firstElementChild) closeModal();
 });
-document.addEventListener('click', (event) => {
+document.addEventListener('click', async (event) => {
+  const favoriteButton = event.target.closest('[data-resource-favorite]');
+  if (favoriteButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    await updateResourceFavorite(favoriteButton);
+    return;
+  }
   if (!event.target.closest('.project-library-card')) closeProjectMenus();
 });
 
@@ -1785,7 +1950,7 @@ async function showArchivesCategory(project, type, view, home) {
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download archive-card-download" href="${baseUrl}/download" download>${svgIcon('download', 'archive-action-icon')} Download</a>
+          ${resourceFavoriteButton(archive)}<a class="document-card-download archive-card-download" href="${baseUrl}/download" download>${svgIcon('download', 'archive-action-icon')} Download</a>
           <button class="document-card-delete" type="button" data-archive-delete="${escapeHtml(archive.id)}">${svgIcon('trash', 'archive-action-icon')} <span>Delete</span></button>
         </div>
       </article>`;
@@ -2050,7 +2215,7 @@ async function showNotesCategory(project, type, view, home) {
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download note-card-export" href="${baseUrl}/export" download>${svgIcon('download', 'note-action-icon')} Export</a>
+          ${resourceFavoriteButton(note)}<a class="document-card-download note-card-export" href="${baseUrl}/export" download>${svgIcon('download', 'note-action-icon')} Export</a>
           <button class="document-card-delete" type="button" data-note-delete="${escapeHtml(note.id)}">${svgIcon('trash', 'note-action-icon')} <span>Delete</span></button>
         </div>
       </article>`;

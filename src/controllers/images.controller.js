@@ -35,6 +35,7 @@ function imageDto(resource, folderPath = '') {
     folderId: resource.folderId ? String(resource.folderId) : null,
     folderPath,
     type: 'IMAGE',
+    isFavorite: resource.isFavorite === true,
     title: resource.title,
     description: resource.description || '',
     fileName: resource.file?.originalFileName || '',
@@ -97,7 +98,7 @@ export async function listProjectImages(req, res) {
 
     const [images, folderPaths, totalImages] = await Promise.all([
       Resource.find(query)
-        .select('projectId folderId title description file.originalFileName file.mimeType file.fileSize file.checksum file.uploadStatus createdAt updatedAt')
+        .select('projectId folderId title description file.originalFileName file.mimeType file.fileSize file.checksum file.uploadStatus isFavorite createdAt updatedAt')
         .sort({ createdAt: -1, _id: -1 })
         .lean(),
       getFolderPaths(projectId),

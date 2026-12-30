@@ -33,6 +33,7 @@ function linkDto(resource, folderPath = '') {
     folderId: resource.folderId ? String(resource.folderId) : null,
     folderPath,
     type: 'LINK',
+    isFavorite: resource.isFavorite === true,
     title: resource.title,
     description: resource.description || '',
     url: resource.link?.url || '',
@@ -89,7 +90,7 @@ export async function listProjectLinks(req, res) {
 
     const [links, folderPaths, totalLinks] = await Promise.all([
       Resource.find(query)
-        .select('projectId folderId title description link.url link.domain createdAt updatedAt')
+        .select('projectId folderId title description link.url link.domain isFavorite createdAt updatedAt')
         .sort({ createdAt: -1, _id: -1 })
         .lean(),
       getFolderPaths(projectId),

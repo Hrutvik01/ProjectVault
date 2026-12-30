@@ -849,3 +849,48 @@
   .note-form-modal { max-height: 96vh; }
   .note-cover-paper { width: 37px; height: 49px; flex-basis: 37px; }
 }
+
+/* PHASE 15 — global search and Favorites */
+.discovery-page { grid-column: 1 / -1; min-width: 0; display: grid; gap: 16px; }
+.discovery-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 13px; border: 1px solid #e2e8ea; border-radius: 14px; background: #ffffffb8; }
+.discovery-filter { display: grid; gap: 5px; min-width: 160px; color: #839098; font-size: 8px; font-weight: 850; letter-spacing: .7px; }
+.discovery-filter select { min-width: 160px; height: 34px; padding: 0 10px; border: 1px solid #dce4e7; border-radius: 9px; color: #344047; background: #fff; font-size: 10px; }
+.discovery-status { color: #7f8d94; font-size: 10px; }
+.discovery-section { min-width: 0; }
+.discovery-section[hidden] { display: none; }
+.discovery-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #46545c; font-size: 11px; }
+.discovery-section-head span { padding: 3px 6px; border-radius: 6px; color: #8b979d; background: #eef2f3; font-size: 8px; }
+.discovery-project-grid, .discovery-resource-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr)); }
+.discovery-resource-card { min-height: 0; }
+.discovery-resource-cover { min-height: 86px; background: linear-gradient(135deg,#edf1f4,#fafbfc); }
+.discovery-cover-documents { background: linear-gradient(135deg,#fae8e9,#fff8f8); }
+.discovery-cover-images { background: linear-gradient(135deg,#e7f0fc,#f8fbff); }
+.discovery-cover-links { background: linear-gradient(135deg,#e2f3f0,#f7fcfb); }
+.discovery-cover-chats { background: linear-gradient(135deg,#f0eafa,#fbf9ff); }
+.discovery-cover-archives { background: linear-gradient(135deg,#f7edde,#fffaf1); }
+.discovery-cover-notes { background: linear-gradient(135deg,#fbf1df,#fffdf8); }
+.discovery-resource-icon { width: 43px; height: 43px; display: grid; place-items: center; border: 1px solid #ffffffc9; border-radius: 12px; color: #657780; background: #ffffffb8; box-shadow: 0 5px 12px #39464d12; }
+.discovery-type-icon { width: 22px; height: 22px; }
+.discovery-resource-kind { overflow: hidden; color: #87939a; font-size: 8px; font-weight: 800; letter-spacing: .45px; text-overflow: ellipsis; white-space: nowrap; }
+.resource-favorite-toggle { min-height: 29px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; border: 1px solid #e1e7e9; border-radius: 9px; color: #66757c; background: #fff; font-size: 8px; font-weight: 750; cursor: pointer; }
+.resource-favorite-toggle:hover { border-color: #d1bd87; background: #fffaf0; }
+.resource-favorite-toggle.is-favorite { color: #9a7423; border-color: #ead8a8; background: #fff8e6; }
+.resource-favorite-icon { width: 13px; height: 13px; }
+.resource-favorite-toggle:disabled { opacity: .55; cursor: wait; }
+:root[data-theme="dark"] .discovery-toolbar { border-color: #445159; background: #283238; }
+:root[data-theme="dark"] .discovery-filter select { border-color: #4a5961; color: #eaf0f2; background: #20292e; }
+:root[data-theme="dark"] .discovery-section-head { color: #e5ecef; }
+:root[data-theme="dark"] .discovery-resource-cover { border-color: #4a5961; background: linear-gradient(135deg,#354249,#29343a); }
+:root[data-theme="dark"] .discovery-resource-icon { border-color: #5a6870; color: #e1e8eb; background: #344148; }
+:root[data-theme="dark"] .resource-favorite-toggle { border-color: #4b5960; color: #d5dfe3; background: #303b41; }
+:root[data-theme="dark"] .resource-favorite-toggle.is-favorite { color: #f0d58c; border-color: #77623a; background: #403a2e; }
+@media (max-width: 620px) {
+  .discovery-toolbar { align-items: stretch; }
+  .discovery-filter, .discovery-filter select { width: 100%; }
+  .discovery-project-grid, .discovery-resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .discovery-resource-cover { min-height: 76px; }
+  .resource-favorite-toggle { padding: 0 7px; }
+}
+@media (max-width: 390px) {
+  .discovery-project-grid, .discovery-resource-grid { grid-template-columns: 1fr; }
+}

@@ -33,6 +33,7 @@ function noteDto(resource, folderPath = '', includeContent = false) {
     folderId: resource.folderId ? String(resource.folderId) : null,
     folderPath,
     type: 'NOTE',
+    isFavorite: resource.isFavorite === true,
     title: resource.title,
     description: resource.description || '',
     contentPreview: content.slice(0, 260),
@@ -102,7 +103,7 @@ export async function listProjectNotes(req, res) {
 
     const [notes, folderPaths, totalNotes] = await Promise.all([
       Resource.find(query)
-        .select('projectId folderId title description note.content note.contentFormat createdAt updatedAt')
+        .select('projectId folderId title description note.content note.contentFormat isFavorite createdAt updatedAt')
         .sort({ updatedAt: -1, _id: -1 })
         .lean(),
       getFolderPaths(projectId),
@@ -135,7 +136,7 @@ export async function getProjectNote(req, res) {
     await connectToDatabase();
     if (!(await getActiveProject(projectId))) return failure(res, 404, 'PROJECT_NOT_FOUND', 'This project is not available.');
     const note = await Resource.findOne(noteQuery(projectId, noteId))
-      .select('projectId folderId title description note.content note.contentFormat createdAt updatedAt')
+      .select('projectId folderId title description note.content note.contentFormat isFavorite createdAt updatedAt')
       .lean();
     if (!note) return failure(res, 404, 'NOTE_NOT_FOUND', 'This note is not available.');
     const folderPaths = await getFolderPaths(projectId);
