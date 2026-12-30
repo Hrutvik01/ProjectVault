@@ -29,6 +29,10 @@ const SVG_ICONS = Object.freeze({
   plus: '<path d="M12 5v14M5 12h14"/>',
   moreVertical: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   arrowRight: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5m7-7-7 7 7 7"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/>',
+  x: '<path d="m18 6-12 12M6 6l12 12"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   fileText: '<path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h7M8 16h7"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3 2 3-3 5 5"/>',
@@ -50,12 +54,12 @@ const PROJECT_COLORS = Object.freeze([
   ['pink', '#D64F91', '#FAE4EF']
 ]);
 const TYPES = Object.freeze([
-  { id: 'documents', name: 'Documents', desc: 'PDF, DOCX, TXT', icon: '▤', tone: '#D45E64', soft: '#FAE8E9' },
-  { id: 'images', name: 'Images', desc: 'UI, wireframes & visuals', icon: '▧', tone: '#4C82C7', soft: '#E7F0FC' },
-  { id: 'links', name: 'Links', desc: 'Websites, GitHub & docs', icon: '↗', tone: '#348F87', soft: '#E2F3F0' },
-  { id: 'chats', name: 'AI Chats', desc: 'ChatGPT, Claude & more', icon: '◉', tone: '#8A68B5', soft: '#F0EAFA' },
-  { id: 'archives', name: 'Archives', desc: 'ZIP & project assets', icon: '▣', tone: '#B17D3E', soft: '#F7EDDE' },
-  { id: 'notes', name: 'Notes', desc: 'Ideas, decisions & context', icon: '✎', tone: '#C58B36', soft: '#FBF1DF' }
+  { id: 'documents', name: 'Documents', desc: 'PDF, DOCX, TXT', icon: 'fileText', tone: '#D45E64', soft: '#FAE8E9' },
+  { id: 'images', name: 'Images', desc: 'UI, wireframes & visuals', icon: 'image', tone: '#4C82C7', soft: '#E7F0FC' },
+  { id: 'links', name: 'Links', desc: 'Websites, GitHub & docs', icon: 'link', tone: '#348F87', soft: '#E2F3F0' },
+  { id: 'chats', name: 'AI Chats', desc: 'ChatGPT, Claude & more', icon: 'messageCircle', tone: '#8A68B5', soft: '#F0EAFA' },
+  { id: 'archives', name: 'Archives', desc: 'ZIP & project assets', icon: 'archive', tone: '#B17D3E', soft: '#F7EDDE' },
+  { id: 'notes', name: 'Notes', desc: 'Ideas, decisions & context', icon: 'stickyNote', tone: '#C58B36', soft: '#FBF1DF' }
 ]);
 
 let projects = [];
@@ -219,7 +223,7 @@ function projectCard(project, index) {
           <span class="document-card-title">${name}</span>
           <span class="document-card-description">${description}</span>
           <span class="document-card-filename"><span class="document-filename-label">FOLDERS</span>${folderLabel}</span>
-          <span class="document-card-location"><span class="project-activity-line">${svgIcon("clock", "project-activity-icon")} ${resourceLabel} Â· Last activity ${lastActivity}</span></span>
+          <span class="document-card-location"><span class="project-activity-line">${svgIcon("clock", "project-activity-icon")} ${resourceLabel} Ã‚Â· Last activity ${lastActivity}</span></span>
           <span class="project-card-counts" aria-label="Resource counts">${countMarkup}</span>
           <span class="project-card-progress-meta"><span>PROGRESS</span><b>${progress}%</b></span>
           <span class="project-card-progress-track" role="progressbar" aria-label="${name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></span>
@@ -245,8 +249,8 @@ async function renderRecentPanel() {
     const rows = Array.isArray(data.documents) ? data.documents : [];
     recentList.innerHTML = rows.length ? rows.map((document) => `
       <button class="resource-row recent-document-row" type="button" data-recent-document="${escapeHtml(document.projectId)}">
-        <span class="resource-icon">▤</span>
-        <span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} · ${escapeHtml(document.fileName)}</span></span>
+        <span class="resource-icon">â–¤</span>
+        <span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} Â· ${escapeHtml(document.fileName)}</span></span>
         <span class="resource-tag">DOC</span>
       </button>`).join('') : '<div class="empty">Your recently added documents will appear here.</div>';
     recentList.querySelectorAll('[data-recent-document]').forEach((button) => {
@@ -275,11 +279,11 @@ function render() {
   } else if (currentView === 'favorites') {
     sectionTitle.textContent = 'Favorite projects';
     projectGrid.innerHTML = visible.map(projectCard).join('') + (visible.length === 0
-      ? '<div class="empty-projects"><strong>No favorite projects yet.</strong>Use a project’s options menu to add it to favorites.</div>' : '');
+      ? '<div class="empty-projects"><strong>No favorite projects yet.</strong>Use a projectâ€™s options menu to add it to favorites.</div>' : '');
     projectCount.textContent = `${visible.length} favorites`;
   } else {
     sectionTitle.textContent = 'Recently added';
-    projectGrid.innerHTML = '<div class="empty-projects"><strong>Loading recent documents…</strong>Your latest saved documents will appear here.</div>';
+    projectGrid.innerHTML = '<div class="empty-projects"><strong>Loading recent documentsâ€¦</strong>Your latest saved documents will appear here.</div>';
     projectCount.textContent = 'Recent documents';
     loadRecentDocumentCards();
   }
@@ -372,7 +376,7 @@ function openProjectForm(mode, project = null) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="projectFormTitle">
-        <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT VAULTã€€/ã€€${editing ? 'EDIT PROJECT' : 'NEW PROJECT'}</div><button class="close-btn" type="button" data-modal-close aria-label="Close">Ã—</button></div>
+        <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT VAULTÃ£â‚¬â‚¬/Ã£â‚¬â‚¬${editing ? 'EDIT PROJECT' : 'NEW PROJECT'}</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div>
           <div class="modal-project-name" id="projectFormTitle" style="margin-top:18px">${editing ? 'Edit project' : 'Create a project'}</div>
           <div class="modal-project-desc">${editing ? 'Update your project details and project status.' : 'Give this project its own space.'}</div>
         </header>
@@ -419,7 +423,7 @@ function openProjectForm(mode, project = null) {
       progress: Number(form.elements.progress.value)
     };
     submit.disabled = true;
-    submit.textContent = editing ? 'Savingâ€¦' : 'Creatingâ€¦';
+    submit.textContent = editing ? 'SavingÃ¢â‚¬Â¦' : 'CreatingÃ¢â‚¬Â¦';
     errorRegion.hidden = true;
     try {
       await sendMutation(editing ? `/api/projects/${encodeURIComponent(project.id)}` : '/api/projects', editing ? 'PATCH' : 'POST', payload);
@@ -438,7 +442,7 @@ function openProjectForm(mode, project = null) {
 function openDeleteConfirmation(project) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE PROJECT</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE PROJECT</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div>
         <div class="modal-project-name" id="deleteTitle" style="margin-top:18px">Move this project out?</div>
         <div class="modal-project-desc"><strong>${escapeHtml(project.name)}</strong> will disappear from your active dashboard.</div></header>
       <div class="modal-body"><p class="item-empty">This is a soft delete. Project records and their resources are not permanently erased by this action.</p>
@@ -452,7 +456,7 @@ function openDeleteConfirmation(project) {
     const button = event.currentTarget;
     const errorRegion = modalRoot.querySelector('#deleteProjectError');
     button.disabled = true;
-    button.textContent = 'Removing…';
+    button.textContent = 'Removingâ€¦';
     try {
       await sendMutation(`/api/projects/${encodeURIComponent(project.id)}`, 'DELETE');
       closeModal(); showToast('Project moved out of the active workspace.'); await loadProjects();
@@ -482,7 +486,7 @@ async function fetchFolders(project, parentFolderId = null, view = '') {
 
 function projectFolderChips(project, folders) {
   if (!folders.length) return '<span class="subfolder-empty">No subfolders yet.</span>';
-  return folders.map((folder) => `<button class="subfolder-chip" type="button" data-open-folder="${escapeHtml(folder.id)}"><span>▰</span><b>${escapeHtml(folder.name)}</b><span class="muted">${folder.childCount} subfolders</span></button>`).join('');
+  return folders.map((folder) => `<button class="subfolder-chip" type="button" data-open-folder="${escapeHtml(folder.id)}"><span>â–°</span><b>${escapeHtml(folder.name)}</b><span class="muted">${folder.childCount} subfolders</span></button>`).join('');
 }
 
 async function openProjectWorkspace(project) {
@@ -490,13 +494,13 @@ async function openProjectWorkspace(project) {
   const accent = safeColor(project.color);
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">MY WORKSPACE　›　PROJECTS　›　${escapeHtml(project.name.toUpperCase())}</div><button class="close-btn" type="button" data-modal-close aria-label="Close project">×</button></div>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">WORKSPACE / PROJECTS / ${escapeHtml(project.name.toUpperCase())}</div><button class="close-btn" type="button" data-modal-close aria-label="Close project">${svgIcon('x', 'close-icon')}</button></div>
         <div class="modal-project-line"><div class="modal-project-icon" style="background:linear-gradient(145deg,${accent},${accent}bb)">${projectIconSvg(project)}</div><div><div class="modal-project-name" id="workspaceTitle">${escapeHtml(project.name)}</div><div class="modal-project-desc">${escapeHtml(project.description || 'Your dedicated project workspace.')}</div></div></div>
-        <div class="modal-toolbar"><button class="btn dark small" type="button" data-add-resource>＋ Add resource</button><button class="btn light small" type="button" data-new-folder>＋ New folder</button><button class="btn light small" type="button" data-edit-project>Edit project</button></div>
+        <div class="modal-toolbar"><button class="btn dark small" type="button" data-add-resource>${svgIcon('plus', 'toolbar-action-icon')} Add resource</button><button class="btn light small" type="button" data-new-folder>${svgIcon('plus', 'toolbar-action-icon')} New folder</button><button class="btn light small" type="button" data-edit-project>Edit project</button></div>
       </header>
       <div class="modal-body"><section id="categoryHome"><div class="modal-section-head"><div><div class="modal-section-title">Project resources</div><div class="modal-section-sub">Choose a resource type to browse everything saved in this project.</div></div><div class="section-meta">${project.resourceCount || 0} items</div></div>
-        <div class="resource-type-grid">${TYPES.map((type) => `<button class="resource-type-card" type="button" data-category="${type.id}" style="--tone:${type.tone};--soft:${type.soft}"><span class="type-symbol">${type.icon}</span><span><span class="type-name">${type.name}</span><span class="type-desc" style="display:block">${type.desc}</span></span><span class="type-count">${Number(project.resourceCount || 0) === 0 ? '0' : '—'}</span></button>`).join('')}</div>
-        <div class="subfolder-section"><div class="modal-section-head"><div><div class="modal-section-title">Folders</div><div class="modal-section-sub">Create your own subfolders to organize the project further.</div></div><button class="btn light small" type="button" data-new-folder>＋ New folder</button></div><div class="subfolder-list" id="projectFolderChips"><span class="muted">Loading folders…</span></div></div>
+        <div class="resource-type-grid">${TYPES.map((type) => `<button class="resource-type-card" type="button" data-category="${type.id}" style="--tone:${type.tone};--soft:${type.soft}"><span class="type-symbol">${svgIcon(type.icon, 'resource-type-icon')}</span><span><span class="type-name">${type.name}</span><span class="type-desc" style="display:block">${type.desc}</span></span><span class="type-count">${Number(project.resourceCount || 0) === 0 ? '0' : '...'}</span></button>`).join('')}</div>
+        <div class="subfolder-section"><div class="modal-section-head"><div><div class="modal-section-title">Folders</div><div class="modal-section-sub">Create your own subfolders to organize the project further.</div></div><button class="btn light small" type="button" data-new-folder>${svgIcon('plus', 'toolbar-action-icon')} New folder</button></div><div class="subfolder-list" id="projectFolderChips"><span class="muted">Loading foldersâ€¦</span></div></div>
       </section><section class="category-view" id="categoryView"></section></div>
     </section></div>`, '[data-modal-close]');
 
@@ -508,12 +512,14 @@ async function openProjectWorkspace(project) {
   modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => openDocumentUpload(project));
   modalRoot.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => showProjectCategory(project, button.dataset.category)));
   try {
-    const [folderData, documentData, imageData, linkData, chatData] = await Promise.all([
+    const [folderData, documentData, imageData, linkData, chatData, archiveData] = await Promise.all([
+
       fetchFolders(project, null),
       fetchProjectDocuments(project).catch(() => ({ documents: [] })),
       fetchProjectImages(project).catch(() => ({ images: [] })),
       fetchProjectLinks(project).catch(() => ({ links: [] })),
-      fetchProjectChats(project).catch(() => ({ chats: [] }))
+      fetchProjectChats(project).catch(() => ({ chats: [] })),
+      fetchProjectArchives(project).catch(() => ({ archives: [] }))
       // PHASE 12: AI CHAT COUNT DATA
     ]);
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
@@ -527,6 +533,9 @@ async function openProjectWorkspace(project) {
     if (linkCount) linkCount.textContent = String((linkData.links || []).length);
     const chatCount = modalRoot.querySelector('[data-category="chats"] .type-count');
     if (chatCount) chatCount.textContent = String((chatData.chats || []).length);
+
+    const archiveCount = modalRoot.querySelector('[data-category="archives"] .type-count');
+    if (archiveCount) archiveCount.textContent = String((archiveData.archives || []).length);
     // PHASE 12: AI CHAT COUNT DISPLAY
   } catch (error) {
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
@@ -561,10 +570,16 @@ async function showProjectCategory(project, categoryId) {
     return;
   }
 
+  // PHASE 13: ARCHIVES CATEGORY DISPATCH
+  if (categoryId === 'archives') {
+    await showArchivesCategory(project, type, view, home);
+    return;
+  }
+
 
   view.innerHTML = `
-    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
-    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="--tone:${type.tone};--soft:${type.soft};background:${type.soft};color:${type.tone}">${type.icon}</span><div><h3>${type.name}</h3><p>${type.desc}</p></div></div><div><button class="btn dark small" type="button" data-add-resource>＋ Add ${type.name === 'AI Chats' ? 'chat' : type.name.slice(0, -1).toLowerCase()}</button></div></div>
+    <button class="category-back" type="button" id="backCategories">â† ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="--tone:${type.tone};--soft:${type.soft};background:${type.soft};color:${type.tone}">${svgIcon(type.icon, 'resource-type-icon')}</span><div><h3>${type.name}</h3><p>${type.desc}</p></div></div><div><button class="btn dark small" type="button" data-add-resource>ï¼‹ Add ${type.name === 'AI Chats' ? 'chat' : type.name.slice(0, -1).toLowerCase()}</button></div></div>
     <div class="item-list"><div class="item-empty"><strong>No ${type.name.toLowerCase()} yet</strong>${type.name} storage will be connected in its dedicated phase.</div></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-add-resource]').addEventListener('click', () => showToast('This resource type is coming in its dedicated phase.'));
@@ -582,7 +597,7 @@ async function fetchProjectDocuments(project) {
 }
 
 function formatDocumentSize(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+  if (!Number.isFinite(bytes) || bytes <= 0) return 'â€”';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -590,9 +605,9 @@ function formatDocumentSize(bytes) {
 
 async function showDocumentsCategory(project, type, view, home) {
   view.innerHTML = `
-    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
-    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${type.icon}</span><div><h3>Documents</h3><p>PDF, DOCX and TXT documents saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-document>＋ Upload document</button></div></div>
-    <div class="document-list-status">Loading your documents…</div><div class="item-list document-list" id="documentList"></div>`;
+    <button class="category-back" type="button" id="backCategories">â† ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon(type.icon, 'resource-type-icon')}</span><div><h3>Documents</h3><p>PDF, DOCX and TXT documents saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-document>ï¼‹ Upload document</button></div></div>
+    <div class="document-list-status">Loading your documentsâ€¦</div><div class="item-list document-list" id="documentList"></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-upload-document]').addEventListener('click', () => openDocumentUpload(project));
 
@@ -614,22 +629,22 @@ async function showDocumentsCategory(project, type, view, home) {
         <button class="document-card-preview" type="button" data-document-preview="${escapeHtml(document.id)}" aria-label="Preview ${escapeHtml(document.title)}">
           <span class="document-card-cover document-cover-${kind.toLowerCase()}">
             <span class="document-cover-sheet"><span>${kind}</span><i></i><i></i><i></i></span>
-            <span class="document-cover-side"><span class="document-cover-label">PROJECT DOCUMENT</span><span class="document-cover-hint">Click to preview ↗</span></span>
+            <span class="document-cover-side"><span class="document-cover-label">PROJECT DOCUMENT</span><span class="document-cover-hint">Click to preview â†—</span></span>
             <span class="document-cover-size">${formatDocumentSize(document.fileSize)}</span>
           </span>
           <span class="document-card-copy">
             <span class="document-card-title">${escapeHtml(document.title)}</span>
             <span class="document-card-description">${escapeHtml(description)}</span>
             <span class="document-card-filename"><span class="document-filename-label">FILE</span>${escapeHtml(document.fileName)}</span>
-            <span class="document-card-location">▱ ${escapeHtml(folderLabel)}</span>
+            <span class="document-card-location">â–± ${escapeHtml(folderLabel)}</span>
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download" href="${baseUrl}/download" download>↓ Download</a>
-          <button class="document-card-delete" type="button" data-document-delete="${escapeHtml(document.id)}">× <span>Delete</span></button>
+          <a class="document-card-download" href="${baseUrl}/download" download>â†“ Download</a>
+          <button class="document-card-delete" type="button" data-document-delete="${escapeHtml(document.id)}">Ã— <span>Delete</span></button>
         </div>
       </article>`;
-    }).join('') : '<div class="item-empty document-empty-state"><strong>No documents yet</strong>Upload a PDF, DOCX or TXT file to start this project’s document library.</div>';
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No documents yet</strong>Upload a PDF, DOCX or TXT file to start this projectâ€™s document library.</div>';
 
     list.querySelectorAll('[data-document-preview]').forEach((button) => button.addEventListener('click', () => {
       const document = documents.find((item) => item.id === button.dataset.documentPreview);
@@ -661,9 +676,9 @@ async function fetchProjectImages(project) {
 
 async function showImagesCategory(project, type, view, home) {
   view.innerHTML = `
-    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
-    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('image', 'image-category-icon')}</span><div><h3>Images</h3><p>PNG, JPG, WEBP and GIF images saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-image>＋ Upload image</button></div></div>
-    <div class="document-list-status">Loading your images…</div><div class="item-list document-list" id="imageList"></div>`;
+    <button class="category-back" type="button" id="backCategories">â† ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('image', 'image-category-icon')}</span><div><h3>Images</h3><p>PNG, JPG, WEBP and GIF images saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-image>ï¼‹ Upload image</button></div></div>
+    <div class="document-list-status">Loading your imagesâ€¦</div><div class="item-list document-list" id="imageList"></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-upload-image]').addEventListener('click', () => openImageUpload(project));
 
@@ -698,11 +713,11 @@ async function showImagesCategory(project, type, view, home) {
           </span>
         </button>
         <div class="document-card-actions">
-          <a class="document-card-download" href="${baseUrl}/download" download>↓ Download</a>
-          <button class="document-card-delete" type="button" data-image-delete="${escapeHtml(image.id)}">× <span>Delete</span></button>
+          <a class="document-card-download" href="${baseUrl}/download" download>â†“ Download</a>
+          <button class="document-card-delete" type="button" data-image-delete="${escapeHtml(image.id)}">Ã— <span>Delete</span></button>
         </div>
       </article>`;
-    }).join('') : '<div class="item-empty document-empty-state"><strong>No images yet</strong>Upload a PNG, JPG, WEBP or GIF image to start this project’s visual library.</div>';
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No images yet</strong>Upload a PNG, JPG, WEBP or GIF image to start this projectâ€™s visual library.</div>';
 
     list.querySelectorAll('[data-image-preview]').forEach((button) => button.addEventListener('click', () => {
       const image = images.find((item) => item.id === button.dataset.imagePreview);
@@ -744,9 +759,9 @@ function safeExternalUrl(value) {
 
 async function showLinksCategory(project, type, view, home) {
   view.innerHTML = `
-    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
-    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('link', 'link-category-icon')}</span><div><h3>Links</h3><p>Websites, GitHub repositories, articles and useful references saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-create-link>＋ Save link</button></div></div>
-    <div class="document-list-status">Loading your links…</div><div class="item-list document-list" id="linkList"></div>`;
+    <button class="category-back" type="button" id="backCategories">â† ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('link', 'link-category-icon')}</span><div><h3>Links</h3><p>Websites, GitHub repositories, articles and useful references saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-create-link>ï¼‹ Save link</button></div></div>
+    <div class="document-list-status">Loading your linksâ€¦</div><div class="item-list document-list" id="linkList"></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-create-link]').addEventListener('click', () => openLinkForm(project));
 
@@ -764,7 +779,7 @@ async function showLinksCategory(project, type, view, home) {
       const folderLabel = link.folderPath || 'Project root';
       const description = link.description || 'No description added yet.';
       const openAction = externalUrl !== '#'
-        ? `<a class="document-card-download link-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open website</a>`
+        ? `<a class="document-card-download link-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">â†— Open website</a>`
         : '<span class="document-card-download">Website unavailable</span>';
       return `<article class="document-library-card link-library-card">
         <button class="document-card-preview" type="button" data-link-preview="${escapeHtml(link.id)}" aria-label="View saved link ${escapeHtml(link.title)}">
@@ -780,7 +795,7 @@ async function showLinksCategory(project, type, view, home) {
             <span class="document-card-location">${svgIcon('folder', 'link-folder-icon')} ${escapeHtml(folderLabel)}</span>
           </span>
         </button>
-        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-link-delete="${escapeHtml(link.id)}">× <span>Delete</span></button></div>
+        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-link-delete="${escapeHtml(link.id)}">Ã— <span>Delete</span></button></div>
       </article>`;
     }).join('') : '<div class="item-empty document-empty-state"><strong>No links yet</strong>Save a website, GitHub repository, article or documentation page to keep it with this project.</div>';
 
@@ -809,11 +824,11 @@ async function openLinkForm(project, link = null) {
   const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="linkFormTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　LINKS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="linkFormTitle" style="margin-top:18px">${editing ? 'Edit saved link' : 'Save a website'}</div><div class="modal-project-desc">Keep a useful website with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€LINKS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="linkFormTitle" style="margin-top:18px">${editing ? 'Edit saved link' : 'Save a website'}</div><div class="modal-project-desc">Keep a useful website with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
       <div class="modal-body"><form class="form-grid" id="linkForm">
         <div class="field"><label for="linkUrl">WEBSITE URL</label><input id="linkUrl" name="url" type="url" inputmode="url" maxlength="2048" required value="${escapeHtml(link?.url || '')}" placeholder="https://example.com/documentation"></div>
         <div class="field"><label for="linkTitle">LINK TITLE</label><input id="linkTitle" name="title" maxlength="200" required value="${escapeHtml(link?.title || '')}" placeholder="e.g. API documentation"></div>
-        <div class="field"><label for="linkDescription">DESCRIPTION (OPTIONAL)</label><textarea id="linkDescription" name="description" maxlength="2000" placeholder="Why this link matters to the project…">${escapeHtml(link?.description || '')}</textarea></div>
+        <div class="field"><label for="linkDescription">DESCRIPTION (OPTIONAL)</label><textarea id="linkDescription" name="description" maxlength="2000" placeholder="Why this link matters to the projectâ€¦">${escapeHtml(link?.description || '')}</textarea></div>
         <div class="field"><label for="linkFolder">SAVE INSIDE</label><select id="linkFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
         <div class="form-error" id="linkFormError" role="alert" hidden></div>
         <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">${editing ? 'Save changes' : 'Save link'}</button></div>
@@ -843,7 +858,7 @@ async function openLinkForm(project, link = null) {
     }
 
     submit.disabled = true;
-    submit.textContent = editing ? 'Saving…' : 'Saving…';
+    submit.textContent = editing ? 'Savingâ€¦' : 'Savingâ€¦';
     try {
       const payload = {
         url: form.elements.url.value.trim(),
@@ -873,13 +888,13 @@ async function openLinkForm(project, link = null) {
 function openLinkPreview(project, link) {
   const externalUrl = safeExternalUrl(link.url);
   const openAction = externalUrl !== '#'
-    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open website</a>`
+    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">â†— Open website</a>`
     : '<span class="btn light small" aria-disabled="true">Website unavailable</span>';
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal link-preview-modal" role="dialog" aria-modal="true" aria-labelledby="linkPreviewTitle">
         <header class="modal-hero document-preview-hero">
-          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　LINKS　/　DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">×</button></div>
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€LINKSã€€/ã€€DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">${svgIcon('x', 'close-icon')}</button></div>
           <div class="document-preview-heading"><div><div class="modal-project-name" id="linkPreviewTitle">${escapeHtml(link.title)}</div><div class="modal-project-desc">${escapeHtml(link.domain || 'Saved website')}</div></div><span class="document-preview-type">LINK</span></div>
           <div class="document-preview-toolbar">${openAction}<button class="btn light small" id="editPreviewLink" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewLink" type="button">Delete</button></div>
         </header>
@@ -899,7 +914,7 @@ function openLinkPreview(project, link) {
 function openLinkDelete(project, link) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="linkDeleteTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE SAVED LINK</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="linkDeleteTitle" style="margin-top:18px">Move this link out?</div><div class="modal-project-desc">${escapeHtml(link.title)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE SAVED LINK</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="linkDeleteTitle" style="margin-top:18px">Move this link out?</div><div class="modal-project-desc">${escapeHtml(link.title)}</div></header>
       <div class="modal-body"><p class="item-empty">This is a soft delete. The saved link record is retained for future recovery.</p><div class="form-error" id="linkDeleteError" role="alert" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmLinkDelete" type="button">Move to deleted</button></div></div>
     </section></div>`, '#confirmLinkDelete');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -909,7 +924,7 @@ function openLinkDelete(project, link) {
     const button = event.currentTarget;
     const error = modalRoot.querySelector('#linkDeleteError');
     button.disabled = true;
-    button.textContent = 'Removing…';
+    button.textContent = 'Removingâ€¦';
     error.hidden = true;
     try {
       await sendMutation(`${projectLinksUrl(project)}/${encodeURIComponent(link.id)}`, 'DELETE');
@@ -959,9 +974,9 @@ const AI_CHAT_PLATFORMS = Object.freeze({
 
 async function showChatsCategory(project, type, view, home) {
   view.innerHTML = `
-    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
-    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('messageCircle', 'chat-category-icon')}</span><div><h3>AI Chats</h3><p>Saved ChatGPT, Claude, Gemini and other AI conversations.</p></div></div><div><button class="btn dark small" type="button" data-create-chat>＋ Save conversation</button></div></div>
-    <div class="document-list-status">Loading your AI conversations…</div><div class="item-list document-list" id="chatList"></div>`;
+    <button class="category-back" type="button" id="backCategories">â† ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('messageCircle', 'chat-category-icon')}</span><div><h3>AI Chats</h3><p>Saved ChatGPT, Claude, Gemini and other AI conversations.</p></div></div><div><button class="btn dark small" type="button" data-create-chat>ï¼‹ Save conversation</button></div></div>
+    <div class="document-list-status">Loading your AI conversationsâ€¦</div><div class="item-list document-list" id="chatList"></div>`;
   view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
   view.querySelector('[data-create-chat]').addEventListener('click', () => openChatForm(project));
 
@@ -980,7 +995,7 @@ async function showChatsCategory(project, type, view, home) {
       const folderLabel = chat.folderPath || 'Project root';
       const description = chat.description || 'No description added yet.';
       const openAction = externalUrl !== '#'
-        ? `<a class="document-card-download chat-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open conversation</a>`
+        ? `<a class="document-card-download chat-card-open" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">â†— Open conversation</a>`
         : '<span class="document-card-download">Conversation unavailable</span>';
       return `<article class="document-library-card chat-library-card">
         <button class="document-card-preview" type="button" data-chat-preview="${escapeHtml(chat.id)}" aria-label="View ${escapeHtml(chat.title)}">
@@ -996,7 +1011,7 @@ async function showChatsCategory(project, type, view, home) {
             <span class="document-card-location">${svgIcon('folder', 'chat-folder-icon')} ${escapeHtml(folderLabel)}</span>
           </span>
         </button>
-        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-chat-delete="${escapeHtml(chat.id)}">× <span>Delete</span></button></div>
+        <div class="document-card-actions">${openAction}<button class="document-card-delete" type="button" data-chat-delete="${escapeHtml(chat.id)}">Ã— <span>Delete</span></button></div>
       </article>`;
     }).join('') : '<div class="item-empty document-empty-state"><strong>No AI conversations yet</strong>Save a ChatGPT, Claude, Gemini or other AI conversation to keep it with this project.</div>';
 
@@ -1026,10 +1041,10 @@ async function openChatForm(project, chat = null) {
   const platformOptions = Object.entries(AI_CHAT_PLATFORMS).map(([value, item]) => `<option value="${value}">${item.label}</option>`).join('');
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="chatFormTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　AI CHATS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="chatFormTitle" style="margin-top:18px">${editing ? 'Edit saved conversation' : 'Save an AI conversation'}</div><div class="modal-project-desc">Keep an AI conversation link with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€AI CHATS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="chatFormTitle" style="margin-top:18px">${editing ? 'Edit saved conversation' : 'Save an AI conversation'}</div><div class="modal-project-desc">Keep an AI conversation link with the project it belongs to. Only HTTP and HTTPS addresses are accepted.</div></header>
       <div class="modal-body"><form class="form-grid" id="chatForm">
         <div class="field"><label for="chatPlatform">AI PLATFORM</label><select id="chatPlatform" name="platform" required>${platformOptions}</select></div>
-        <div class="field"><label for="chatUrl">CONVERSATION URL</label><input id="chatUrl" name="conversationUrl" type="url" inputmode="url" maxlength="2048" required value="${escapeHtml(chat?.conversationUrl || '')}" placeholder="https://chatgpt.com/c/…"></div>
+        <div class="field"><label for="chatUrl">CONVERSATION URL</label><input id="chatUrl" name="conversationUrl" type="url" inputmode="url" maxlength="2048" required value="${escapeHtml(chat?.conversationUrl || '')}" placeholder="https://chatgpt.com/c/â€¦"></div>
         <div class="field"><label for="chatTitle">CONVERSATION TITLE</label><input id="chatTitle" name="title" maxlength="200" required value="${escapeHtml(chat?.title || '')}" placeholder="e.g. RUVIA model architecture discussion"></div>
         <div class="field"><label for="chatDescription">DESCRIPTION (OPTIONAL)</label><textarea id="chatDescription" name="description" maxlength="2000" placeholder="What is useful about this conversation?">${escapeHtml(chat?.description || '')}</textarea></div>
         <div class="field"><label for="chatFolder">SAVE INSIDE</label><select id="chatFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
@@ -1063,7 +1078,7 @@ async function openChatForm(project, chat = null) {
     }
 
     submit.disabled = true;
-    submit.textContent = 'Saving…';
+    submit.textContent = 'Savingâ€¦';
     try {
       const payload = {
         platform: form.elements.platform.value,
@@ -1095,13 +1110,13 @@ function openChatPreview(project, chat) {
   const externalUrl = safeConversationUrl(chat.conversationUrl);
   const platform = AI_CHAT_PLATFORMS[chat.platform] || AI_CHAT_PLATFORMS.OTHER;
   const openAction = externalUrl !== '#'
-    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">↗ Open conversation</a>`
+    ? `<a class="btn dark small" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">â†— Open conversation</a>`
     : '<span class="btn light small" aria-disabled="true">Conversation unavailable</span>';
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal chat-preview-modal" role="dialog" aria-modal="true" aria-labelledby="chatPreviewTitle">
         <header class="modal-hero document-preview-hero">
-          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　AI CHATS　/　DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">×</button></div>
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€AI CHATSã€€/ã€€DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">${svgIcon('x', 'close-icon')}</button></div>
           <div class="document-preview-heading"><div><div class="modal-project-name" id="chatPreviewTitle">${escapeHtml(chat.title)}</div><div class="modal-project-desc">${escapeHtml(platform.label)}</div></div><span class="document-preview-type">AI CHAT</span></div>
           <div class="document-preview-toolbar">${openAction}<button class="btn light small" id="editPreviewChat" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewChat" type="button">Delete</button></div>
         </header>
@@ -1121,7 +1136,7 @@ function openChatPreview(project, chat) {
 function openChatDelete(project, chat) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="chatDeleteTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE AI CONVERSATION</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="chatDeleteTitle" style="margin-top:18px">Move this conversation out?</div><div class="modal-project-desc">${escapeHtml(chat.title)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE AI CONVERSATION</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="chatDeleteTitle" style="margin-top:18px">Move this conversation out?</div><div class="modal-project-desc">${escapeHtml(chat.title)}</div></header>
       <div class="modal-body"><p class="item-empty">This is a soft delete. The saved conversation record is retained for future recovery.</p><div class="form-error" id="chatDeleteError" role="alert" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmChatDelete" type="button">Move to deleted</button></div></div>
     </section></div>`, '#confirmChatDelete');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1131,7 +1146,7 @@ function openChatDelete(project, chat) {
     const button = event.currentTarget;
     const error = modalRoot.querySelector('#chatDeleteError');
     button.disabled = true;
-    button.textContent = 'Removing…';
+    button.textContent = 'Removingâ€¦';
     error.hidden = true;
     try {
       await sendMutation(`${projectChatsUrl(project)}/${encodeURIComponent(chat.id)}`, 'DELETE');
@@ -1189,14 +1204,14 @@ async function openImageUpload(project) {
   const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageUploadTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　IMAGES</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="imageUploadTitle" style="margin-top:18px">Upload an image</div><div class="modal-project-desc">Add a PNG, JPG, WEBP or GIF image to your private project library.</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€IMAGES</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="imageUploadTitle" style="margin-top:18px">Upload an image</div><div class="modal-project-desc">Add a PNG, JPG, WEBP or GIF image to your private project library.</div></header>
       <div class="modal-body"><form class="form-grid" id="imageUploadForm">
-        <div class="field"><label for="imageFile">IMAGE FILE</label><input id="imageFile" name="file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" required><small class="document-field-hint">PNG, JPG, JPEG, WEBP or GIF · maximum 8 MB · SVG is not supported</small></div>
+        <div class="field"><label for="imageFile">IMAGE FILE</label><input id="imageFile" name="file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" required><small class="document-field-hint">PNG, JPG, JPEG, WEBP or GIF Â· maximum 8 MB Â· SVG is not supported</small></div>
         <div class="image-upload-preview" id="imageUploadPreview" hidden><img id="imageUploadPreviewImg" alt="Selected image preview"></div>
         <div class="field"><label for="imageTitle">IMAGE TITLE</label><input id="imageTitle" name="title" maxlength="200" required placeholder="e.g. Dashboard wireframe"></div>
-        <div class="field"><label for="imageDescription">DESCRIPTION (OPTIONAL)</label><textarea id="imageDescription" name="description" maxlength="2000" placeholder="Add useful context for later…"></textarea></div>
+        <div class="field"><label for="imageDescription">DESCRIPTION (OPTIONAL)</label><textarea id="imageDescription" name="description" maxlength="2000" placeholder="Add useful context for laterâ€¦"></textarea></div>
         <div class="field"><label for="imageFolder">SAVE INSIDE</label><select id="imageFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
-        <div class="document-upload-progress" id="imageUploadProgress" hidden><div class="document-progress-track"><span id="imageProgressBar"></span></div><span id="imageProgressText">Preparing upload…</span></div>
+        <div class="document-upload-progress" id="imageUploadProgress" hidden><div class="document-progress-track"><span id="imageProgressBar"></span></div><span id="imageProgressText">Preparing uploadâ€¦</span></div>
         <div class="form-error" id="imageUploadError" role="alert" hidden></div>
         <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Upload image</button></div>
       </form></div>
@@ -1238,7 +1253,7 @@ async function openImageUpload(project) {
     if (!/\.(png|jpe?g|webp|gif)$/i.test(file.name)) { error.textContent = 'Only PNG, JPG, JPEG, WEBP and GIF images are supported.'; error.hidden = false; return; }
     if (!form.elements.title.value.trim()) { error.textContent = 'Enter an image title.'; error.hidden = false; return; }
 
-    submit.disabled = true; submit.textContent = 'Uploading…'; fileInput.disabled = true; progress.hidden = false;
+    submit.disabled = true; submit.textContent = 'Uploadingâ€¦'; fileInput.disabled = true; progress.hidden = false;
     try {
       const params = new URLSearchParams({
         filename: file.name,
@@ -1249,7 +1264,7 @@ async function openImageUpload(project) {
       const csrfToken = await getCsrfToken();
       await uploadRawImage(`${projectImagesUrl(project)}?${params.toString()}`, file, csrfToken, (percentage) => {
         progressBar.style.width = `${percentage}%`;
-        progressText.textContent = `Uploading · ${percentage}%`;
+        progressText.textContent = `Uploading Â· ${percentage}%`;
       });
       progressBar.style.width = '100%'; progressText.textContent = 'Image saved';
       if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
@@ -1278,11 +1293,11 @@ function openImagePreview(project, image) {
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal image-preview-modal" role="dialog" aria-modal="true" aria-labelledby="imagePreviewTitle">
         <header class="modal-hero document-preview-hero">
-          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　IMAGES　/　PREVIEW</div><button class="close-btn" id="closeImagePreview" type="button" data-modal-close aria-label="Close preview">×</button></div>
-          <div class="document-preview-heading"><div><div class="modal-project-name" id="imagePreviewTitle">${escapeHtml(image.title)}</div><div class="modal-project-desc">${escapeHtml(image.fileName)} · ${formatDocumentSize(image.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'IMAGE')}</span></div>
-          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>↓ Download original</a><button class="btn light small" id="editPreviewImage" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewImage" type="button">Delete</button></div>
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€IMAGESã€€/ã€€PREVIEW</div><button class="close-btn" id="closeImagePreview" type="button" data-modal-close aria-label="Close preview">${svgIcon('x', 'close-icon')}</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="imagePreviewTitle">${escapeHtml(image.title)}</div><div class="modal-project-desc">${escapeHtml(image.fileName)} Â· ${formatDocumentSize(image.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'IMAGE')}</span></div>
+          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>â†“ Download original</a><button class="btn light small" id="editPreviewImage" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewImage" type="button">Delete</button></div>
         </header>
-        <div class="modal-body image-preview-body"><img class="image-preview-full" src="${previewUrl}" alt="${escapeHtml(image.title)}"><p class="document-preview-note">Private image preview · Only your authenticated workspace can access this image.</p></div>
+        <div class="modal-body image-preview-body"><img class="image-preview-full" src="${previewUrl}" alt="${escapeHtml(image.title)}"><p class="document-preview-note">Private image preview Â· Only your authenticated workspace can access this image.</p></div>
       </section>
     </div>`, '#closeImagePreview');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1295,7 +1310,7 @@ function openImagePreview(project, image) {
 function openImageEdit(project, image) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageEditTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">IMAGE DETAILS</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="imageEditTitle" style="margin-top:18px">Edit image</div><div class="modal-project-desc">${escapeHtml(image.fileName)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">IMAGE DETAILS</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="imageEditTitle" style="margin-top:18px">Edit image</div><div class="modal-project-desc">${escapeHtml(image.fileName)}</div></header>
       <div class="modal-body"><form id="imageEditForm" class="form-grid"><div class="field"><label for="imageEditName">TITLE</label><input id="imageEditName" name="title" maxlength="200" required value="${escapeHtml(image.title)}"></div><div class="field"><label for="imageEditDescription">DESCRIPTION</label><textarea id="imageEditDescription" name="description" maxlength="2000">${escapeHtml(image.description || '')}</textarea></div><div class="form-error" id="imageEditError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Save changes</button></div></form></div>
     </section></div>`, '#imageEditName');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1304,7 +1319,7 @@ function openImageEdit(project, image) {
   modalRoot.querySelector('#imageEditForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget; const submit = form.querySelector('[type="submit"]'); const error = modalRoot.querySelector('#imageEditError');
-    submit.disabled = true; submit.textContent = 'Saving…'; error.hidden = true;
+    submit.disabled = true; submit.textContent = 'Savingâ€¦'; error.hidden = true;
     try {
       await sendMutation(`${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`, 'PATCH', {
         title: form.elements.title.value, description: form.elements.description.value
@@ -1321,7 +1336,7 @@ function openImageEdit(project, image) {
 function openImageDelete(project, image) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageDeleteTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE IMAGE</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="imageDeleteTitle" style="margin-top:18px">Move this image out?</div><div class="modal-project-desc">${escapeHtml(image.title)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE IMAGE</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="imageDeleteTitle" style="margin-top:18px">Move this image out?</div><div class="modal-project-desc">${escapeHtml(image.title)}</div></header>
       <div class="modal-body"><p class="item-empty">This is a soft delete. The private original image is retained for future recovery.</p><div class="form-error" id="imageDeleteError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmImageDelete" type="button">Move to deleted</button></div></div>
     </section></div>`, '#confirmImageDelete');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1329,7 +1344,7 @@ function openImageDelete(project, image) {
   modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
   modalRoot.querySelector('#confirmImageDelete').addEventListener('click', async (event) => {
     const button = event.currentTarget; const error = modalRoot.querySelector('#imageDeleteError');
-    button.disabled = true; button.textContent = 'Removing…'; error.hidden = true;
+    button.disabled = true; button.textContent = 'Removingâ€¦'; error.hidden = true;
     try {
       await sendMutation(`${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`, 'DELETE');
       closeModal(); showToast('Image moved to deleted items.');
@@ -1379,13 +1394,13 @@ async function openDocumentUpload(project) {
   const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentUploadTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　DOCUMENTS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="documentUploadTitle" style="margin-top:18px">Upload a document</div><div class="modal-project-desc">Add a PDF, DOCX or TXT document to your private project library.</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€DOCUMENTS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="documentUploadTitle" style="margin-top:18px">Upload a document</div><div class="modal-project-desc">Add a PDF, DOCX or TXT document to your private project library.</div></header>
       <div class="modal-body"><form class="form-grid" id="documentUploadForm">
-        <div class="field"><label for="documentFile">DOCUMENT FILE</label><input id="documentFile" name="file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required><small class="document-field-hint">PDF, DOCX or TXT · maximum 4 MB</small></div>
+        <div class="field"><label for="documentFile">DOCUMENT FILE</label><input id="documentFile" name="file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required><small class="document-field-hint">PDF, DOCX or TXT Â· maximum 4 MB</small></div>
         <div class="field"><label for="documentTitle">DOCUMENT TITLE</label><input id="documentTitle" name="title" maxlength="200" required placeholder="e.g. Project requirements"></div>
-        <div class="field"><label for="documentDescription">DESCRIPTION (OPTIONAL)</label><textarea id="documentDescription" name="description" maxlength="2000" placeholder="Add useful context for later…"></textarea></div>
+        <div class="field"><label for="documentDescription">DESCRIPTION (OPTIONAL)</label><textarea id="documentDescription" name="description" maxlength="2000" placeholder="Add useful context for laterâ€¦"></textarea></div>
         <div class="field"><label for="documentFolder">SAVE INSIDE</label><select id="documentFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
-        <div class="document-upload-progress" id="documentUploadProgress" hidden><div class="document-progress-track"><span id="documentProgressBar"></span></div><span id="documentProgressText">Preparing upload…</span></div>
+        <div class="document-upload-progress" id="documentUploadProgress" hidden><div class="document-progress-track"><span id="documentProgressBar"></span></div><span id="documentProgressText">Preparing uploadâ€¦</span></div>
         <div class="form-error" id="documentUploadError" role="alert" hidden></div>
         <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Upload document</button></div>
       </form></div>
@@ -1416,7 +1431,7 @@ async function openDocumentUpload(project) {
     if (!/\.(pdf|docx|txt)$/i.test(file.name)) { error.textContent = 'Only PDF, DOCX and TXT files are supported.'; error.hidden = false; return; }
     if (!form.elements.title.value.trim()) { error.textContent = 'Enter a document title.'; error.hidden = false; return; }
 
-    submit.disabled = true; submit.textContent = 'Uploading…';
+    submit.disabled = true; submit.textContent = 'Uploadingâ€¦';
     fileInput.disabled = true; progress.hidden = false;
     try {
       const params = new URLSearchParams({
@@ -1428,7 +1443,7 @@ async function openDocumentUpload(project) {
       const csrfToken = await getCsrfToken();
       await uploadRawDocument(`${projectDocumentsUrl(project)}?${params.toString()}`, file, csrfToken, (percentage) => {
         progressBar.style.width = `${percentage}%`;
-        progressText.textContent = `Uploading · ${percentage}%`;
+        progressText.textContent = `Uploading Â· ${percentage}%`;
       });
       progressBar.style.width = '100%'; progressText.textContent = 'Document saved';
       closeModal();
@@ -1452,15 +1467,15 @@ function openDocumentPreview(project, document) {
   const extension = String(document.fileName || '').split('.').pop().toUpperCase();
   const docxNote = extension === 'DOCX'
     ? 'This preview shows the document text. Download the original DOCX to retain its full formatting.'
-    : 'Private preview · Only you can access this document.';
+    : 'Private preview Â· Only you can access this document.';
 
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop>
       <section class="project-modal document-preview-modal" role="dialog" aria-modal="true" aria-labelledby="documentPreviewTitle">
         <header class="modal-hero document-preview-hero">
-          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　DOCUMENTS　/　PREVIEW</div><button class="close-btn" id="closeDocumentPreview" type="button" data-modal-close aria-label="Close preview">×</button></div>
-          <div class="document-preview-heading"><div><div class="modal-project-name" id="documentPreviewTitle">${escapeHtml(document.title)}</div><div class="modal-project-desc">${escapeHtml(document.fileName)} · ${formatDocumentSize(document.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'FILE')}</span></div>
-          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>↓ Download original</a><button class="btn light small" id="editPreviewDocument" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewDocument" type="button">Delete</button></div>
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€DOCUMENTSã€€/ã€€PREVIEW</div><button class="close-btn" id="closeDocumentPreview" type="button" data-modal-close aria-label="Close preview">${svgIcon('x', 'close-icon')}</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="documentPreviewTitle">${escapeHtml(document.title)}</div><div class="modal-project-desc">${escapeHtml(document.fileName)} Â· ${formatDocumentSize(document.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'FILE')}</span></div>
+          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>â†“ Download original</a><button class="btn light small" id="editPreviewDocument" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewDocument" type="button">Delete</button></div>
         </header>
         <div class="modal-body document-preview-body">
           <iframe class="document-preview-frame" src="${previewUrl}" title="Preview of ${escapeHtml(document.fileName)}" referrerpolicy="no-referrer"></iframe>
@@ -1479,7 +1494,7 @@ function openDocumentPreview(project, document) {
 function openDocumentEdit(project, document) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentEditTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">DOCUMENT DETAILS</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="documentEditTitle" style="margin-top:18px">Edit document</div><div class="modal-project-desc">${escapeHtml(document.fileName)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">DOCUMENT DETAILS</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="documentEditTitle" style="margin-top:18px">Edit document</div><div class="modal-project-desc">${escapeHtml(document.fileName)}</div></header>
       <div class="modal-body"><form id="documentEditForm" class="form-grid"><div class="field"><label for="documentEditName">TITLE</label><input id="documentEditName" name="title" maxlength="200" required value="${escapeHtml(document.title)}"></div><div class="field"><label for="documentEditDescription">DESCRIPTION</label><textarea id="documentEditDescription" name="description" maxlength="2000">${escapeHtml(document.description || '')}</textarea></div><div class="form-error" id="documentEditError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Save changes</button></div></form></div>
     </section></div>`, '#documentEditName');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1488,7 +1503,7 @@ function openDocumentEdit(project, document) {
   modalRoot.querySelector('#documentEditForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget; const submit = form.querySelector('[type="submit"]'); const error = modalRoot.querySelector('#documentEditError');
-    submit.disabled = true; submit.textContent = 'Saving…'; error.hidden = true;
+    submit.disabled = true; submit.textContent = 'Savingâ€¦'; error.hidden = true;
     try {
       await sendMutation(`${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`, 'PATCH', {
         title: form.elements.title.value, description: form.elements.description.value
@@ -1505,7 +1520,7 @@ function openDocumentEdit(project, document) {
 function openDocumentDelete(project, document) {
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="documentDeleteTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE DOCUMENT</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="documentDeleteTitle" style="margin-top:18px">Move this document out?</div><div class="modal-project-desc">${escapeHtml(document.title)}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE DOCUMENT</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="documentDeleteTitle" style="margin-top:18px">Move this document out?</div><div class="modal-project-desc">${escapeHtml(document.title)}</div></header>
       <div class="modal-body"><p class="item-empty">This is a soft delete. The private original file is retained for future recovery.</p><div class="form-error" id="documentDeleteError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmDocumentDelete" type="button">Move to deleted</button></div></div>
     </section></div>`, '#confirmDocumentDelete');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1513,7 +1528,7 @@ function openDocumentDelete(project, document) {
   modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
   modalRoot.querySelector('#confirmDocumentDelete').addEventListener('click', async (event) => {
     const button = event.currentTarget; const error = modalRoot.querySelector('#documentDeleteError');
-    button.disabled = true; button.textContent = 'Removing…'; error.hidden = true;
+    button.disabled = true; button.textContent = 'Removingâ€¦'; error.hidden = true;
     try {
       await sendMutation(`${projectDocumentsUrl(project)}/${encodeURIComponent(document.id)}`, 'DELETE');
       closeModal(); showToast('Document moved to deleted items.');
@@ -1531,7 +1546,7 @@ async function loadRecentDocumentCards() {
     const response = await fetch('/api/documents/recent', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
     const data = await readJson(response);
     const rows = Array.isArray(data.documents) ? data.documents : [];
-    projectGrid.innerHTML = rows.length ? `<section class="panel recent-view-panel"><div class="panel-head"><div class="panel-title">Recently added documents</div><span class="muted">${rows.length} latest</span></div>${rows.map((document) => `<button class="resource-row" type="button" data-recent-project="${escapeHtml(document.projectId)}"><span class="resource-icon">▤</span><span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} · ${escapeHtml(document.fileName)}</span></span><span class="resource-tag">DOC</span></button>`).join('')}</section>` : '<div class="empty-projects"><strong>No recent documents yet.</strong>Upload a document from a project workspace and it will appear here.</div>';
+    projectGrid.innerHTML = rows.length ? `<section class="panel recent-view-panel"><div class="panel-head"><div class="panel-title">Recently added documents</div><span class="muted">${rows.length} latest</span></div>${rows.map((document) => `<button class="resource-row" type="button" data-recent-project="${escapeHtml(document.projectId)}"><span class="resource-icon">â–¤</span><span class="quick-copy"><span class="resource-name">${escapeHtml(document.title)}</span><span class="resource-sub">${escapeHtml(document.projectName)} Â· ${escapeHtml(document.fileName)}</span></span><span class="resource-tag">DOC</span></button>`).join('')}</section>` : '<div class="empty-projects"><strong>No recent documents yet.</strong>Upload a document from a project workspace and it will appear here.</div>';
     projectGrid.querySelectorAll('[data-recent-project]').forEach((button) => button.addEventListener('click', async () => {
       const project = projects.find((item) => item.id === button.dataset.recentProject);
       if (project) { await openProjectWorkspace(project); await showProjectCategory(project, 'documents'); }
@@ -1543,7 +1558,7 @@ async function loadRecentDocumentCards() {
 
 function folderBreadcrumbs(project, crumbs) {
   return `<button type="button" data-folder-parent="root">${escapeHtml(project.name)}</button>` +
-    (crumbs || []).map((crumb, index) => `<span>›</span><button type="button" data-folder-parent="${escapeHtml(crumb.id)}" ${index === crumbs.length - 1 ? 'aria-current="page"' : ''}>${escapeHtml(crumb.name)}</button>`).join('');
+    (crumbs || []).map((crumb, index) => `<span>â€º</span><button type="button" data-folder-parent="${escapeHtml(crumb.id)}" ${index === crumbs.length - 1 ? 'aria-current="page"' : ''}>${escapeHtml(crumb.name)}</button>`).join('');
 }
 
 async function openFolderManager(project, parentFolderId = null) {
@@ -1552,10 +1567,10 @@ async function openFolderManager(project, parentFolderId = null) {
   catch (error) { showToast(error.message || 'Folders could not be loaded.'); return; }
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal folder-manager-modal" role="dialog" aria-modal="true" aria-labelledby="folderManagerTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT ${String(project.projectNumber || '').padStart(2, '0')}　/　FOLDERS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">PROJECT ${String(project.projectNumber || '').padStart(2, '0')}ã€€/ã€€FOLDERS</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div>
         <div class="modal-project-name" id="folderManagerTitle" style="margin-top:18px">${escapeHtml(project.name)}</div><div class="modal-project-desc">Your folder structure</div></header>
       <div class="modal-body"><nav class="folder-crumbs" aria-label="Folder location">${folderBreadcrumbs(project, data.breadcrumbs)}</nav>
-        <div class="folder-toolbar"><div><div class="modal-section-title">Folders</div><div class="modal-section-sub">${data.totalFolders || 0} folders in this project</div></div><button class="btn dark small" type="button" id="createFolderButton">＋ New folder</button></div>
+        <div class="folder-toolbar"><div><div class="modal-section-title">Folders</div><div class="modal-section-sub">${data.totalFolders || 0} folders in this project</div></div><button class="btn dark small" type="button" id="createFolderButton">ï¼‹ New folder</button></div>
         <div class="folder-list" id="folderList">${renderFolderRows(data.folders || [])}</div></div>
     </section></div>`, '[data-modal-close]');
   const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
@@ -1580,14 +1595,14 @@ async function openFolderManager(project, parentFolderId = null) {
 
 function renderFolderRows(folders) {
   if (!folders.length) return '<div class="folder-empty">No folders at this level yet. Create a folder to start organizing this project.</div>';
-  return folders.map((folder) => `<article class="folder-row"><button class="folder-open" type="button" data-folder-open="${escapeHtml(folder.id)}"><span class="resource-icon">▰</span><span><strong>${escapeHtml(folder.name)}</strong><small>${folder.childCount || 0} subfolders</small></span><span style="margin-left:auto">›</span></button><div class="folder-row-actions"><button type="button" data-folder-rename="${escapeHtml(folder.id)}" title="Rename">✎</button><button type="button" data-folder-move="${escapeHtml(folder.id)}" title="Move">↗</button><button class="danger" type="button" data-folder-delete="${escapeHtml(folder.id)}" title="Delete empty folder">×</button></div></article>`).join('');
+  return folders.map((folder) => `<article class="folder-row"><button class="folder-open" type="button" data-folder-open="${escapeHtml(folder.id)}"><span class="resource-icon">â–°</span><span><strong>${escapeHtml(folder.name)}</strong><small>${folder.childCount || 0} subfolders</small></span><span style="margin-left:auto">â€º</span></button><div class="folder-row-actions"><button type="button" data-folder-rename="${escapeHtml(folder.id)}" title="Rename">âœŽ</button><button type="button" data-folder-move="${escapeHtml(folder.id)}" title="Move">â†—</button><button class="danger" type="button" data-folder-delete="${escapeHtml(folder.id)}" title="Delete empty folder">Ã—</button></div></article>`).join('');
 }
 
 function openFolderForm(project, parentFolderId, folder = null) {
   const editing = Boolean(folder);
   mountModal(`
     <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="folderFormTitle">
-      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${editing ? 'RENAME FOLDER' : 'NEW FOLDER'}</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="folderFormTitle" style="margin-top:18px">${editing ? 'Rename folder' : 'Create a folder'}</div><div class="modal-project-desc">${editing ? 'Choose a new name for this folder.' : 'Folders can contain more folders at any depth.'}</div></header>
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${editing ? 'RENAME FOLDER' : 'NEW FOLDER'}</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="folderFormTitle" style="margin-top:18px">${editing ? 'Rename folder' : 'Create a folder'}</div><div class="modal-project-desc">${editing ? 'Choose a new name for this folder.' : 'Folders can contain more folders at any depth.'}</div></header>
       <div class="modal-body"><form id="folderForm" class="form-grid"><div class="field"><label for="folderName">FOLDER NAME</label><input id="folderName" name="name" required maxlength="120" value="${escapeHtml(folder?.name || '')}" placeholder="e.g. UI References"></div><div class="form-error" id="folderFormError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">${editing ? 'Save name' : 'Create folder'}</button></div></form></div>
     </section></div>`, '#folderName');
   modalRoot.querySelector('[data-modal-backdrop]').addEventListener('click', (event) => { if (event.target === event.currentTarget) closeModal(); });
@@ -1597,7 +1612,7 @@ function openFolderForm(project, parentFolderId, folder = null) {
     const form = event.currentTarget;
     const submit = form.querySelector('[type="submit"]');
     const error = modalRoot.querySelector('#folderFormError');
-    submit.disabled = true; submit.textContent = editing ? 'Saving…' : 'Creating…'; error.hidden = true;
+    submit.disabled = true; submit.textContent = editing ? 'Savingâ€¦' : 'Creatingâ€¦'; error.hidden = true;
     try {
       const url = editing ? `${projectFolderUrl(project)}/${encodeURIComponent(folder.id)}` : projectFolderUrl(project);
       await sendMutation(url, editing ? 'PATCH' : 'POST', editing ? { name: form.elements.name.value } : { name: form.elements.name.value, parentFolderId });
@@ -1616,14 +1631,14 @@ async function openFolderMove(project, returnParentId, folder) {
   const blocked = new Set([folder.id, ...(tree.folders || []).filter((item) => (item.ancestorIds || []).includes(folder.id)).map((item) => item.id)]);
   const options = (tree.folders || []).filter((item) => !blocked.has(item.id)).map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.path || item.name)}</option>`).join('');
   mountModal(`
-    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="moveFolderTitle"><header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">MOVE FOLDER</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="moveFolderTitle" style="margin-top:18px">Choose a new home.</div><div class="modal-project-desc">Moving ${escapeHtml(folder.name)} also updates the paths of its subfolders.</div></header>
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="moveFolderTitle"><header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">MOVE FOLDER</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="moveFolderTitle" style="margin-top:18px">Choose a new home.</div><div class="modal-project-desc">Moving ${escapeHtml(folder.name)} also updates the paths of its subfolders.</div></header>
       <div class="modal-body"><form id="moveFolderForm" class="form-grid"><div class="field"><label for="folderDestination">DESTINATION</label><select id="folderDestination"><option value="">Project root</option>${options}</select></div><div class="form-error" id="moveFolderError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Move folder</button></div></form></div></section></div>`, '#folderDestination');
   modalRoot.querySelector('#folderDestination').value = folder.parentFolderId || '';
   modalRoot.querySelector('[data-modal-backdrop]').addEventListener('click', (event) => { if (event.target === event.currentTarget) closeModal(); });
   modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
   modalRoot.querySelector('#moveFolderForm').addEventListener('submit', async (event) => {
     event.preventDefault(); const button = event.currentTarget.querySelector('[type="submit"]'); const error = modalRoot.querySelector('#moveFolderError');
-    button.disabled = true; button.textContent = 'Moving…';
+    button.disabled = true; button.textContent = 'Movingâ€¦';
     try { await sendMutation(`${projectFolderUrl(project)}/${encodeURIComponent(folder.id)}`, 'PATCH', { parentFolderId: modalRoot.querySelector('#folderDestination').value || null }); showToast('Folder moved.'); await openFolderManager(project, returnParentId); }
     catch (err) { error.textContent = err.message || 'Folder could not be moved.'; error.hidden = false; button.disabled = false; button.textContent = 'Move folder'; }
   });
@@ -1631,12 +1646,12 @@ async function openFolderMove(project, returnParentId, folder) {
 
 function openFolderDelete(project, parentFolderId, folder) {
   mountModal(`
-    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="deleteFolderTitle"><header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">DELETE FOLDER</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="deleteFolderTitle" style="margin-top:18px">Move this folder out?</div><div class="modal-project-desc">${escapeHtml(folder.name)}</div></header>
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="deleteFolderTitle"><header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">DELETE FOLDER</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="deleteFolderTitle" style="margin-top:18px">Move this folder out?</div><div class="modal-project-desc">${escapeHtml(folder.name)}</div></header>
       <div class="modal-body"><p class="item-empty">Only an empty folder can be deleted. Folders containing subfolders or resources must be emptied first. This is a soft delete.</p><div class="form-error" id="deleteFolderError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmFolderDelete" type="button">Move to deleted</button></div></div></section></div>`, '#confirmFolderDelete');
   modalRoot.querySelector('[data-modal-backdrop]').addEventListener('click', (event) => { if (event.target === event.currentTarget) closeModal(); });
   modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
   modalRoot.querySelector('#confirmFolderDelete').addEventListener('click', async (event) => {
-    const button = event.currentTarget; const error = modalRoot.querySelector('#deleteFolderError'); button.disabled = true; button.textContent = 'Removing…';
+    const button = event.currentTarget; const error = modalRoot.querySelector('#deleteFolderError'); button.disabled = true; button.textContent = 'Removingâ€¦';
     try { await sendMutation(`${projectFolderUrl(project)}/${encodeURIComponent(folder.id)}`, 'DELETE'); showToast('Empty folder moved to deleted.'); await openFolderManager(project, parentFolderId); }
     catch (err) { error.textContent = err.message || 'Folder could not be removed.'; error.hidden = false; button.disabled = false; button.textContent = 'Move to deleted'; }
   });
@@ -1678,3 +1693,297 @@ document.addEventListener('click', (event) => {
 });
 
 loadProjects();
+
+
+/* ==================== PHASE 13: ARCHIVES ==================== */
+function projectArchivesUrl(project) {
+  return `/api/projects/${encodeURIComponent(project.id)}/archives`;
+}
+
+async function fetchProjectArchives(project) {
+  const response = await fetch(`${projectArchivesUrl(project)}?folderId=all`, {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+  });
+  return readJson(response);
+}
+
+function uploadRawArchive(url, file, csrfToken, progressCallback) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', url, true);
+    request.withCredentials = true;
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.setRequestHeader('X-CSRF-Token', csrfToken);
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) progressCallback(Math.round((event.loaded / event.total) * 100));
+    });
+    request.addEventListener('load', () => {
+      let body;
+      try { body = JSON.parse(request.responseText); } catch { body = null; }
+      if (request.status === 401) {
+        window.location.replace('/login');
+        reject(new Error('Your workspace session has expired.'));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300 || body?.success !== true) {
+        reject(new Error(body?.error?.message || 'The ZIP archive could not be uploaded.'));
+        return;
+      }
+      resolve(body.data || {});
+    });
+    request.addEventListener('error', () => reject(new Error('The upload connection was interrupted.')));
+    request.addEventListener('abort', () => reject(new Error('The upload was cancelled.')));
+    request.send(file);
+  });
+}
+
+async function showArchivesCategory(project, type, view, home) {
+  view.innerHTML = `
+    <button class="category-back" type="button" id="backCategories">${svgIcon('arrowLeft', 'category-back-icon')} ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('archive', 'archive-category-icon')}</span><div><h3>Archives</h3><p>ZIP archives and packaged project assets stored privately.</p></div></div><div><button class="btn dark small" type="button" data-upload-archive>${svgIcon('plus', 'archive-action-icon')} Upload ZIP</button></div></div>
+    <div class="document-list-status">Loading your archivesâ€¦</div><div class="item-list document-list" id="archiveList"></div>`;
+  view.querySelector('#backCategories').addEventListener('click', () => {
+    view.classList.remove('active'); home.style.display = ''; view.innerHTML = '';
+  });
+  view.querySelector('[data-upload-archive]').addEventListener('click', () => openArchiveUpload(project));
+
+  try {
+    const data = await fetchProjectArchives(project);
+    const archives = Array.isArray(data.archives) ? data.archives : [];
+    const status = view.querySelector('.document-list-status');
+    const list = view.querySelector('#archiveList');
+    if (!status || !list) return;
+    const total = data.totalArchives ?? archives.length;
+    status.textContent = `${total} saved archive${total === 1 ? '' : 's'}`;
+    list.classList.add('document-card-grid');
+    list.innerHTML = archives.length ? archives.map((archive) => {
+      const baseUrl = `${projectArchivesUrl(project)}/${encodeURIComponent(archive.id)}`;
+      const folderLabel = archive.folderPath || 'Project root';
+      const description = archive.description || 'No description added yet.';
+      return `<article class="document-library-card archive-library-card">
+        <button class="document-card-preview" type="button" data-archive-preview="${escapeHtml(archive.id)}" aria-label="View archive ${escapeHtml(archive.title)}">
+          <span class="document-card-cover archive-card-cover">
+            <span class="archive-cover-icon">${svgIcon('archive', 'archive-cover-symbol')}</span>
+            <span class="document-cover-side"><span class="document-cover-label">PROJECT ARCHIVE</span><span class="document-cover-hint">View archive details ${svgIcon('arrowRight', 'archive-preview-arrow')}</span></span>
+            <span class="document-cover-size">ZIP Â· ${formatDocumentSize(archive.fileSize)}</span>
+          </span>
+          <span class="document-card-copy">
+            <span class="document-card-title">${escapeHtml(archive.title)}</span>
+            <span class="document-card-description">${escapeHtml(description)}</span>
+            <span class="document-card-filename"><span class="document-filename-label">FILE</span>${escapeHtml(archive.fileName)}</span>
+            <span class="document-card-location">${svgIcon('folder', 'archive-folder-icon')} ${escapeHtml(folderLabel)}</span>
+          </span>
+        </button>
+        <div class="document-card-actions">
+          <a class="document-card-download archive-card-download" href="${baseUrl}/download" download>${svgIcon('download', 'archive-action-icon')} Download</a>
+          <button class="document-card-delete" type="button" data-archive-delete="${escapeHtml(archive.id)}">${svgIcon('trash', 'archive-action-icon')} <span>Delete</span></button>
+        </div>
+      </article>`;
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No archives yet</strong>Upload a ZIP file to keep packaged source code, exports and project assets with this project.</div>';
+
+    list.querySelectorAll('[data-archive-preview]').forEach((button) => button.addEventListener('click', () => {
+      const archive = archives.find((item) => item.id === button.dataset.archivePreview);
+      if (archive) openArchivePreview(project, archive);
+    }));
+    list.querySelectorAll('[data-archive-delete]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const archive = archives.find((item) => item.id === button.dataset.archiveDelete);
+      if (archive) openArchiveDelete(project, archive);
+    }));
+  } catch (error) {
+    const list = view.querySelector('#archiveList');
+    const status = view.querySelector('.document-list-status');
+    if (status) status.textContent = 'Archives unavailable';
+    if (list) list.innerHTML = `<div class="item-empty"><strong>Archives could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
+}
+
+async function openArchiveUpload(project) {
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) =>
+    `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`
+  ).join('');
+
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="archiveUploadTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€ARCHIVES</div><button class="close-btn" type="button" data-modal-close aria-label="Close">${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="archiveUploadTitle" style="margin-top:18px">Upload a ZIP archive</div><div class="modal-project-desc">Keep a packaged project, source bundle or export in your private archive library.</div></header>
+      <div class="modal-body"><form class="form-grid" id="archiveUploadForm">
+        <div class="field"><label for="archiveFile">ZIP ARCHIVE</label><input id="archiveFile" name="file" type="file" accept=".zip,application/zip" required><small class="document-field-hint">ZIP only Â· maximum 4 MB Â· archive contents are stored, never extracted</small></div>
+        <div class="field"><label for="archiveTitle">ARCHIVE TITLE</label><input id="archiveTitle" name="title" maxlength="200" required placeholder="e.g. Project source backup"></div>
+        <div class="field"><label for="archiveDescription">DESCRIPTION (OPTIONAL)</label><textarea id="archiveDescription" name="description" maxlength="2000" placeholder="What does this archive contain?"></textarea></div>
+        <div class="field"><label for="archiveFolder">SAVE INSIDE</label><select id="archiveFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="document-upload-progress" id="archiveUploadProgress" hidden><div class="document-progress-track"><span id="archiveProgressBar"></span></div><span id="archiveProgressText">Preparing uploadâ€¦</span></div>
+        <div class="form-error" id="archiveUploadError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Upload ZIP</button></div>
+      </form></div>
+    </section></div>`, '#archiveFile');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#archiveUploadForm');
+  const fileInput = form.elements.file;
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file && !form.elements.title.value.trim()) {
+      form.elements.title.value = file.name.replace(/\.zip$/i, '').trim();
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = fileInput.files?.[0];
+    const error = modalRoot.querySelector('#archiveUploadError');
+    const submit = form.querySelector('[type="submit"]');
+    const progress = modalRoot.querySelector('#archiveUploadProgress');
+    const progressBar = modalRoot.querySelector('#archiveProgressBar');
+    const progressText = modalRoot.querySelector('#archiveProgressText');
+    error.hidden = true;
+
+    if (!file) { error.textContent = 'Choose a ZIP archive.'; error.hidden = false; return; }
+    if (!/\.zip$/i.test(file.name)) {
+      error.textContent = 'Only ZIP archives are supported.'; error.hidden = false; return;
+    }
+    if (file.size <= 0) { error.textContent = 'Choose a non-empty ZIP archive.'; error.hidden = false; return; }
+    if (file.size > 4 * 1024 * 1024) {
+      error.textContent = 'ZIP archives must be 4 MB or smaller.'; error.hidden = false; return;
+    }
+    if (!form.elements.title.value.trim()) {
+      error.textContent = 'Enter an archive title.'; error.hidden = false; return;
+    }
+
+    submit.disabled = true; submit.textContent = 'Uploadingâ€¦'; fileInput.disabled = true; progress.hidden = false;
+    try {
+      const params = new URLSearchParams({
+        filename: file.name,
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        folderId: form.elements.folderId.value || 'root'
+      });
+      const csrfToken = await getCsrfToken();
+      await uploadRawArchive(`${projectArchivesUrl(project)}?${params.toString()}`, file, csrfToken, (percentage) => {
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = `Uploading Â· ${percentage}%`;
+      });
+      progressBar.style.width = '100%'; progressText.textContent = 'Archive saved';
+      closeModal(); showToast('ZIP archive uploaded successfully.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'archives');
+    } catch (uploadError) {
+      error.textContent = uploadError.message || 'The ZIP archive could not be uploaded.';
+      error.hidden = false; submit.disabled = false; submit.textContent = 'Upload ZIP'; fileInput.disabled = false;
+      progressText.textContent = 'Upload failed';
+    }
+  });
+}
+
+function openArchivePreview(project, archive) {
+  const downloadUrl = `${projectArchivesUrl(project)}/${encodeURIComponent(archive.id)}/download`;
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop>
+      <section class="project-modal archive-preview-modal" role="dialog" aria-modal="true" aria-labelledby="archivePreviewTitle">
+        <header class="modal-hero document-preview-hero">
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}ã€€/ã€€ARCHIVESã€€/ã€€DETAILS</div><button class="close-btn" type="button" data-modal-close aria-label="Close details">${svgIcon('x', 'close-icon')}</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="archivePreviewTitle">${escapeHtml(archive.title)}</div><div class="modal-project-desc">${escapeHtml(archive.fileName)} Â· ${formatDocumentSize(archive.fileSize)}</div></div><span class="document-preview-type">ZIP</span></div>
+          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>${svgIcon('download', 'archive-action-icon')} Download original</a><button class="btn light small" id="editPreviewArchive" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewArchive" type="button">Delete</button></div>
+        </header>
+        <div class="modal-body archive-preview-body">
+          <div class="archive-detail-panel">
+            <span class="link-preview-label">DESCRIPTION</span><p class="link-preview-description">${escapeHtml(archive.description || 'No description added yet.')}</p>
+            <span class="link-preview-label">ORIGINAL FILE</span><p class="link-preview-description">${escapeHtml(archive.fileName)}</p>
+            <span class="link-preview-label">FILE SIZE</span><p class="link-preview-description">${formatDocumentSize(archive.fileSize)}</p>
+            <span class="link-preview-label">FOLDER</span><p class="link-preview-description">${escapeHtml(archive.folderPath || 'Project root')}</p>
+            <span class="link-preview-label">SHA-256 CHECKSUM</span><p class="archive-checksum">${escapeHtml(archive.checksum || 'Not available')}</p>
+          </div>
+          <p class="document-preview-note">Private archive details Â· ZIP contents are not extracted or executed by Project Vault.</p>
+        </div>
+      </section>
+    </div>`, '[data-modal-close]');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#editPreviewArchive').addEventListener('click', () => openArchiveEdit(project, archive));
+  modalRoot.querySelector('#deletePreviewArchive').addEventListener('click', () => openArchiveDelete(project, archive));
+}
+
+async function openArchiveEdit(project, archive) {
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) =>
+    `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`
+  ).join('');
+
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="archiveEditTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">ARCHIVE DETAILS</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="archiveEditTitle" style="margin-top:18px">Edit archive</div><div class="modal-project-desc">${escapeHtml(archive.fileName)}</div></header>
+      <div class="modal-body"><form id="archiveEditForm" class="form-grid">
+        <div class="field"><label for="archiveEditName">TITLE</label><input id="archiveEditName" name="title" maxlength="200" required value="${escapeHtml(archive.title)}"></div>
+        <div class="field"><label for="archiveEditDescription">DESCRIPTION</label><textarea id="archiveEditDescription" name="description" maxlength="2000">${escapeHtml(archive.description || '')}</textarea></div>
+        <div class="field"><label for="archiveEditFolder">SAVE INSIDE</label><select id="archiveEditFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="form-error" id="archiveEditError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Save changes</button></div>
+      </form></div>
+    </section></div>`, '#archiveEditName');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#archiveEditForm');
+  if (archive.folderId) form.elements.folderId.value = archive.folderId;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    const error = modalRoot.querySelector('#archiveEditError');
+    submit.disabled = true; submit.textContent = 'Savingâ€¦'; error.hidden = true;
+    try {
+      await sendMutation(`${projectArchivesUrl(project)}/${encodeURIComponent(archive.id)}`, 'PATCH', {
+        title: form.elements.title.value,
+        description: form.elements.description.value,
+        folderId: form.elements.folderId.value || 'root'
+      });
+      closeModal(); showToast('Archive details updated.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'archives');
+    } catch (saveError) {
+      error.textContent = saveError.message || 'Archive details could not be saved.';
+      error.hidden = false; submit.disabled = false; submit.textContent = 'Save changes';
+    }
+  });
+}
+
+function openArchiveDelete(project, archive) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE ARCHIVE</div><button class="close-btn" type="button" data-modal-close>${svgIcon('x', 'close-icon')}</button></div><div class="modal-project-name" id="archiveDeleteTitle" style="margin-top:18px">Move this archive out?</div><div class="modal-project-desc">${escapeHtml(archive.title)}</div></header>
+      <div class="modal-body"><p class="item-empty">This is a soft delete. The private original ZIP file is retained for future recovery.</p><div class="form-error" id="archiveDeleteError" role="alert" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmArchiveDelete" type="button">Move to deleted</button></div></div>
+    </section></div>`, '#confirmArchiveDelete');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#confirmArchiveDelete').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const error = modalRoot.querySelector('#archiveDeleteError');
+    button.disabled = true; button.textContent = 'Removingâ€¦'; error.hidden = true;
+    try {
+      await sendMutation(`${projectArchivesUrl(project)}/${encodeURIComponent(archive.id)}`, 'DELETE');
+      closeModal(); showToast('Archive moved to deleted items.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'archives');
+    } catch (deleteError) {
+      error.textContent = deleteError.message || 'The ZIP archive could not be removed.';
+      error.hidden = false; button.disabled = false; button.textContent = 'Move to deleted';
+    }
+  });
+}

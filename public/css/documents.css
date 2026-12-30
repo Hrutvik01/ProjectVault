@@ -1,4 +1,4 @@
-/* Project Vault · Phase 9 document library additions. Keeps the supplied reference UI geometry. */
+/* Project Vault Â· Phase 9 document library additions. Keeps the supplied reference UI geometry. */
 .document-list-status {
   margin: 0 0 10px;
   color: #8b979d;
@@ -290,7 +290,7 @@
 :root[data-theme="dark"] .project-library-card .project-menu button:focus-visible {
   background: #354249;
 }
-/* PROJECT CARD UPGRADE V2 â€” compact metadata inside the existing document-card shell. */
+/* PROJECT CARD UPGRADE V2 Ã¢â‚¬â€ compact metadata inside the existing document-card shell. */
 .project-library-card .project-card-cover {
   box-shadow: inset 3px 0 var(--project-accent, #82929b);
   transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
@@ -424,7 +424,7 @@
   .project-card-progress-track > span,
   .project-library-card .project-card-cover { animation: none !important; transition: none !important; }
 }
-/* PROJECT CARD IDENTITY V3 â€” SVG artwork and selectable project identity. */
+/* PROJECT CARD IDENTITY V3 Ã¢â‚¬â€ SVG artwork and selectable project identity. */
 .pv-icon {
   width: 1em;
   height: 1em;
@@ -595,7 +595,7 @@
 }
 
 
-/* PHASE 11 — saved link cards and safe details preview. */
+/* PHASE 11 â€” saved link cards and safe details preview. */
 .link-card-cover {
   min-height: 98px;
   background: linear-gradient(135deg, #e2f3f0 0%, #f7fcfb 100%);
@@ -643,7 +643,7 @@
   .link-cover-icon, .link-card-open { transition: none; }
 }
 
-/* PHASE 12 — AI conversation cards and private details panel. */
+/* PHASE 12 â€” AI conversation cards and private details panel. */
 .chat-card-cover {
   min-height: 98px;
   background: linear-gradient(135deg, var(--chat-soft, #f0ebf8) 0%, #fbfafc 100%);
@@ -708,3 +708,78 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-cover-icon, .chat-card-open { transition: none; }
 }
+
+/* PHASE 13: ARCHIVE UI */
+/* Project Vault Â· Phase 13 archive UI additions */
+.archive-card-cover {
+  color: #a8793f;
+  background: linear-gradient(135deg, #f6ead7 0%, #fffaf2 100%);
+  border-color: #f0dfc7;
+}
+.archive-cover-icon {
+  width: 43px;
+  height: 53px;
+  flex: 0 0 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 9px;
+  color: #ae7a39;
+  background: rgba(255,255,255,.86);
+  box-shadow: 0 5px 12px rgba(80, 60, 35, .10);
+}
+.archive-cover-symbol { width: 25px; height: 25px; }
+.archive-card-cover .document-cover-label { color: #a8793f; }
+.archive-card-cover .document-cover-hint { color: #806b50; }
+.archive-card-download { white-space: nowrap; }
+.archive-preview-modal { width: min(760px, 100%); max-height: 92vh; overflow: auto; }
+.archive-preview-body { display: flex; flex-direction: column; gap: 12px; padding: 15px 17px 18px; }
+.archive-detail-panel {
+  display: grid;
+  gap: 7px;
+  padding: 15px;
+  border: 1px solid #e5e9e9;
+  border-radius: 13px;
+  background: #fbfcfc;
+}
+.archive-detail-panel .link-preview-label:not(:first-child) { margin-top: 7px; }
+.archive-detail-panel .link-preview-description { margin: 0; overflow-wrap: anywhere; }
+.archive-checksum {
+  margin: 0;
+  color: #68777d;
+  font: 9px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .archive-card-cover {
+  color: #e5bd82;
+  border-color: #65533d;
+  background: linear-gradient(135deg, #483b2d 0%, #37332e 100%);
+}
+:root[data-theme="dark"] .archive-cover-icon {
+  border-color: #65533d;
+  color: #e5bd82;
+  background: rgba(48, 43, 37, .9);
+}
+:root[data-theme="dark"] .archive-card-cover .document-cover-label,
+:root[data-theme="dark"] .archive-card-cover .document-cover-hint,
+:root[data-theme="dark"] .archive-checksum { color: #d6c4a8; }
+:root[data-theme="dark"] .archive-detail-panel { border-color: #4b5960; background: #283238; }
+@media (max-width: 620px) {
+  .archive-card-cover { min-height: 84px; }
+  .archive-preview-modal { max-height: 94vh; }
+  .archive-preview-body { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archive-library-card,
+  .archive-library-card * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+/* PHASE 13: SVG RESOURCE AND ARCHIVE ACTION ICONS */
+.resource-type-icon { width: 19px; height: 19px; }
+.category-heading .resource-type-icon { width: 20px; height: 20px; }
+.category-back-icon { width: 12px; height: 12px; margin-right: 6px; }
+.archive-action-icon { width: 13px; height: 13px; }
+.close-icon { width: 14px; height: 14px; }
+.archive-cover-symbol { width: 25px; height: 25px; }
+/* PHASE 13: WORKSPACE TOOLBAR SVG GLYPH REPAIR */
+.toolbar-action-icon { width: 13px; height: 13px; margin-right: 4px; }
+.close-icon { width: 14px; height: 14px; }

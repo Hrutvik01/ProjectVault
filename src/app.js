@@ -17,6 +17,7 @@ import imagesRoutes from './routes/images.routes.js';
 import linksRoutes from './routes/links.routes.js';
 // PHASE 12: AI CHAT ROUTES
 import aiChatsRoutes from './routes/ai-chats.routes.js';
+import archivesRoutes from './routes/archives.routes.js';
 import recentDocumentsRoutes from './routes/recent-documents.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
@@ -76,6 +77,8 @@ export function createApp() {
   app.use('/api/projects', linksRoutes);
   // PHASE 12: AI CHAT API
   app.use('/api/projects', aiChatsRoutes);
+  // PHASE 13: ARCHIVE API
+  app.use('/api/projects', archivesRoutes);
   app.use('/api/documents/recent', recentDocumentsRoutes);
 
   app.use(notFoundHandler);
