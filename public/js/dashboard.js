@@ -508,15 +508,18 @@ async function openProjectWorkspace(project) {
   modalRoot.querySelector('[data-add-resource]').addEventListener('click', () => openDocumentUpload(project));
   modalRoot.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => showProjectCategory(project, button.dataset.category)));
   try {
-    const [folderData, documentData] = await Promise.all([
+    const [folderData, documentData, imageData] = await Promise.all([
       fetchFolders(project, null),
-      fetchProjectDocuments(project).catch(() => ({ documents: [] }))
+      fetchProjectDocuments(project).catch(() => ({ documents: [] })),
+      fetchProjectImages(project).catch(() => ({ images: [] }))
     ]);
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = projectFolderChips(project, folderData.folders || []);
     chipContainer?.querySelectorAll('[data-open-folder]').forEach((button) => button.addEventListener('click', () => openFolderManager(project, button.dataset.openFolder)));
     const documentCount = modalRoot.querySelector('[data-category="documents"] .type-count');
     if (documentCount) documentCount.textContent = String((documentData.documents || []).length);
+    const imageCount = modalRoot.querySelector('[data-category="images"] .type-count');
+    if (imageCount) imageCount.textContent = String((imageData.images || []).length);
   } catch (error) {
     const chipContainer = modalRoot.querySelector('#projectFolderChips');
     if (chipContainer) chipContainer.innerHTML = `<span class="subfolder-empty">${escapeHtml(error.message || 'Folders could not be loaded.')}</span>`;
@@ -534,6 +537,10 @@ async function showProjectCategory(project, categoryId) {
 
   if (categoryId === 'documents') {
     await showDocumentsCategory(project, type, view, home);
+    return;
+  }
+  if (categoryId === 'images') {
+    await showImagesCategory(project, type, view, home);
     return;
   }
 
@@ -621,6 +628,269 @@ async function showDocumentsCategory(project, type, view, home) {
     if (status) status.textContent = 'Documents unavailable';
     if (list) list.innerHTML = `<div class="item-empty"><strong>Documents could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
   }
+}
+
+function projectImagesUrl(project) {
+  return `/api/projects/${encodeURIComponent(project.id)}/images`;
+}
+
+async function fetchProjectImages(project) {
+  const response = await fetch(`${projectImagesUrl(project)}?folderId=all`, {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+  });
+  return readJson(response);
+}
+
+async function showImagesCategory(project, type, view, home) {
+  view.innerHTML = `
+    <button class="category-back" type="button" id="backCategories">← ALL PROJECT RESOURCES</button>
+    <div class="category-head"><div class="category-heading"><span class="type-symbol" style="background:${type.soft};color:${type.tone}">${svgIcon('image', 'image-category-icon')}</span><div><h3>Images</h3><p>PNG, JPG, WEBP and GIF images saved in this project.</p></div></div><div><button class="btn dark small" type="button" data-upload-image>＋ Upload image</button></div></div>
+    <div class="document-list-status">Loading your images…</div><div class="item-list document-list" id="imageList"></div>`;
+  view.querySelector('#backCategories').addEventListener('click', () => { view.classList.remove('active'); home.style.display = ''; view.innerHTML = ''; });
+  view.querySelector('[data-upload-image]').addEventListener('click', () => openImageUpload(project));
+
+  try {
+    const data = await fetchProjectImages(project);
+    const images = Array.isArray(data.images) ? data.images : [];
+    const status = view.querySelector('.document-list-status');
+    const list = view.querySelector('#imageList');
+    if (!status || !list) return;
+    const total = data.totalImages ?? images.length;
+    status.textContent = `${total} saved image${total === 1 ? '' : 's'}`;
+    list.classList.add('document-card-grid');
+    list.innerHTML = images.length ? images.map((image) => {
+      const baseUrl = `${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`;
+      const previewUrl = `${baseUrl}/preview`;
+      const folderLabel = image.folderPath || 'Project root';
+      const description = image.description || 'No description added yet.';
+      const format = String(image.fileName || '').split('.').pop().toUpperCase();
+      return `<article class="document-library-card image-library-card">
+        <button class="document-card-preview" type="button" data-image-preview="${escapeHtml(image.id)}" aria-label="Preview ${escapeHtml(image.title)}">
+          <span class="document-card-cover image-card-cover">
+            <img src="${previewUrl}" alt="${escapeHtml(image.title)}" loading="lazy" decoding="async">
+            <span class="image-cover-scrim"></span>
+            <span class="document-cover-side"><span class="document-cover-label">PROJECT IMAGE</span><span class="document-cover-hint">Click to preview ${svgIcon('arrowRight', 'image-preview-arrow')}</span></span>
+            <span class="document-cover-size">${formatDocumentSize(image.fileSize)}</span>
+          </span>
+          <span class="document-card-copy">
+            <span class="document-card-title">${escapeHtml(image.title)}</span>
+            <span class="document-card-description">${escapeHtml(description)}</span>
+            <span class="document-card-filename"><span class="document-filename-label">FILE</span>${escapeHtml(image.fileName)}</span>
+            <span class="document-card-location">${svgIcon('folder', 'image-folder-icon')} ${escapeHtml(folderLabel)}</span>
+          </span>
+        </button>
+        <div class="document-card-actions">
+          <a class="document-card-download" href="${baseUrl}/download" download>↓ Download</a>
+          <button class="document-card-delete" type="button" data-image-delete="${escapeHtml(image.id)}">× <span>Delete</span></button>
+        </div>
+      </article>`;
+    }).join('') : '<div class="item-empty document-empty-state"><strong>No images yet</strong>Upload a PNG, JPG, WEBP or GIF image to start this project’s visual library.</div>';
+
+    list.querySelectorAll('[data-image-preview]').forEach((button) => button.addEventListener('click', () => {
+      const image = images.find((item) => item.id === button.dataset.imagePreview);
+      if (image) openImagePreview(project, image);
+    }));
+    list.querySelectorAll('[data-image-delete]').forEach((button) => button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const image = images.find((item) => item.id === button.dataset.imageDelete);
+      if (image) openImageDelete(project, image);
+    }));
+  } catch (error) {
+    const list = view.querySelector('#imageList');
+    const status = view.querySelector('.document-list-status');
+    if (status) status.textContent = 'Images unavailable';
+    if (list) list.innerHTML = `<div class="item-empty"><strong>Images could not be loaded.</strong>${escapeHtml(error.message || 'Please try again.')}</div>`;
+  }
+}
+
+function uploadRawImage(url, file, csrfToken, progressCallback) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', url, true);
+    request.withCredentials = true;
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.setRequestHeader('X-CSRF-Token', csrfToken);
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) progressCallback(Math.round((event.loaded / event.total) * 100));
+    });
+    request.addEventListener('load', () => {
+      let body;
+      try { body = JSON.parse(request.responseText); } catch { body = null; }
+      if (request.status === 401) {
+        window.location.replace('/login');
+        reject(new Error('Your workspace session has expired.'));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300 || body?.success !== true) {
+        reject(new Error(body?.error?.message || 'The image could not be uploaded.'));
+        return;
+      }
+      resolve(body.data || {});
+    });
+    request.addEventListener('error', () => reject(new Error('The upload connection was interrupted.')));
+    request.addEventListener('abort', () => reject(new Error('The upload was cancelled.')));
+    request.send(file);
+  });
+}
+
+async function openImageUpload(project) {
+  let tree = { folders: [] };
+  try { tree = await fetchFolders(project, null, 'tree'); }
+  catch (error) { showToast(error.message || 'Folder locations could not be loaded.'); return; }
+  const folderOptions = (tree.folders || []).map((folder) => `<option value="${escapeHtml(folder.id)}">${escapeHtml(folder.path || folder.name)}</option>`).join('');
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageUploadTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　IMAGES</div><button class="close-btn" type="button" data-modal-close aria-label="Close">×</button></div><div class="modal-project-name" id="imageUploadTitle" style="margin-top:18px">Upload an image</div><div class="modal-project-desc">Add a PNG, JPG, WEBP or GIF image to your private project library.</div></header>
+      <div class="modal-body"><form class="form-grid" id="imageUploadForm">
+        <div class="field"><label for="imageFile">IMAGE FILE</label><input id="imageFile" name="file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" required><small class="document-field-hint">PNG, JPG, JPEG, WEBP or GIF · maximum 8 MB · SVG is not supported</small></div>
+        <div class="image-upload-preview" id="imageUploadPreview" hidden><img id="imageUploadPreviewImg" alt="Selected image preview"></div>
+        <div class="field"><label for="imageTitle">IMAGE TITLE</label><input id="imageTitle" name="title" maxlength="200" required placeholder="e.g. Dashboard wireframe"></div>
+        <div class="field"><label for="imageDescription">DESCRIPTION (OPTIONAL)</label><textarea id="imageDescription" name="description" maxlength="2000" placeholder="Add useful context for later…"></textarea></div>
+        <div class="field"><label for="imageFolder">SAVE INSIDE</label><select id="imageFolder" name="folderId"><option value="root">Project root</option>${folderOptions}</select></div>
+        <div class="document-upload-progress" id="imageUploadProgress" hidden><div class="document-progress-track"><span id="imageProgressBar"></span></div><span id="imageProgressText">Preparing upload…</span></div>
+        <div class="form-error" id="imageUploadError" role="alert" hidden></div>
+        <div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Upload image</button></div>
+      </form></div>
+    </section></div>`, '#imageFile');
+
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) {
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      closeModal();
+    }
+  });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  const form = modalRoot.querySelector('#imageUploadForm');
+  const fileInput = form.elements.file;
+  const previewRegion = modalRoot.querySelector('#imageUploadPreview');
+  const previewImage = modalRoot.querySelector('#imageUploadPreviewImg');
+  let previewObjectUrl = null;
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = URL.createObjectURL(file);
+    previewImage.src = previewObjectUrl;
+    previewRegion.hidden = false;
+    if (!form.elements.title.value.trim()) form.elements.title.value = file.name.replace(/\.[^.]+$/, '').trim();
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = fileInput.files?.[0];
+    const error = modalRoot.querySelector('#imageUploadError');
+    const submit = form.querySelector('[type="submit"]');
+    const progress = modalRoot.querySelector('#imageUploadProgress');
+    const progressBar = modalRoot.querySelector('#imageProgressBar');
+    const progressText = modalRoot.querySelector('#imageProgressText');
+    error.hidden = true;
+    if (!file) { error.textContent = 'Choose an image file.'; error.hidden = false; return; }
+    if (file.size > 8 * 1024 * 1024) { error.textContent = 'Images must be 8 MB or smaller.'; error.hidden = false; return; }
+    if (!/\.(png|jpe?g|webp|gif)$/i.test(file.name)) { error.textContent = 'Only PNG, JPG, JPEG, WEBP and GIF images are supported.'; error.hidden = false; return; }
+    if (!form.elements.title.value.trim()) { error.textContent = 'Enter an image title.'; error.hidden = false; return; }
+
+    submit.disabled = true; submit.textContent = 'Uploading…'; fileInput.disabled = true; progress.hidden = false;
+    try {
+      const params = new URLSearchParams({
+        filename: file.name,
+        title: form.elements.title.value.trim(),
+        description: form.elements.description.value.trim(),
+        folderId: form.elements.folderId.value || 'root'
+      });
+      const csrfToken = await getCsrfToken();
+      await uploadRawImage(`${projectImagesUrl(project)}?${params.toString()}`, file, csrfToken, (percentage) => {
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = `Uploading · ${percentage}%`;
+      });
+      progressBar.style.width = '100%'; progressText.textContent = 'Image saved';
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      closeModal(); showToast('Image uploaded successfully.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject);
+      await showProjectCategory(latestProject, 'images');
+    } catch (uploadError) {
+      error.textContent = uploadError.message || 'The image could not be uploaded.';
+      error.hidden = false; submit.disabled = false; submit.textContent = 'Upload image'; fileInput.disabled = false;
+      progressText.textContent = 'Upload failed';
+    }
+  });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', () => {
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  }));
+}
+
+function openImagePreview(project, image) {
+  const baseUrl = `${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`;
+  const previewUrl = `${baseUrl}/preview`;
+  const downloadUrl = `${baseUrl}/download`;
+  const extension = String(image.fileName || '').split('.').pop().toUpperCase();
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop>
+      <section class="project-modal image-preview-modal" role="dialog" aria-modal="true" aria-labelledby="imagePreviewTitle">
+        <header class="modal-hero document-preview-hero">
+          <div class="modal-topline"><div class="breadcrumb">${escapeHtml(project.name.toUpperCase())}　/　IMAGES　/　PREVIEW</div><button class="close-btn" id="closeImagePreview" type="button" data-modal-close aria-label="Close preview">×</button></div>
+          <div class="document-preview-heading"><div><div class="modal-project-name" id="imagePreviewTitle">${escapeHtml(image.title)}</div><div class="modal-project-desc">${escapeHtml(image.fileName)} · ${formatDocumentSize(image.fileSize)}</div></div><span class="document-preview-type">${escapeHtml(extension || 'IMAGE')}</span></div>
+          <div class="document-preview-toolbar"><a class="btn dark small" href="${downloadUrl}" download>↓ Download original</a><button class="btn light small" id="editPreviewImage" type="button">Edit details</button><button class="btn light small document-preview-delete" id="deletePreviewImage" type="button">Delete</button></div>
+        </header>
+        <div class="modal-body image-preview-body"><img class="image-preview-full" src="${previewUrl}" alt="${escapeHtml(image.title)}"><p class="document-preview-note">Private image preview · Only your authenticated workspace can access this image.</p></div>
+      </section>
+    </div>`, '#closeImagePreview');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#editPreviewImage').addEventListener('click', () => openImageEdit(project, image));
+  modalRoot.querySelector('#deletePreviewImage').addEventListener('click', () => openImageDelete(project, image));
+}
+
+function openImageEdit(project, image) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageEditTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">IMAGE DETAILS</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="imageEditTitle" style="margin-top:18px">Edit image</div><div class="modal-project-desc">${escapeHtml(image.fileName)}</div></header>
+      <div class="modal-body"><form id="imageEditForm" class="form-grid"><div class="field"><label for="imageEditName">TITLE</label><input id="imageEditName" name="title" maxlength="200" required value="${escapeHtml(image.title)}"></div><div class="field"><label for="imageEditDescription">DESCRIPTION</label><textarea id="imageEditDescription" name="description" maxlength="2000">${escapeHtml(image.description || '')}</textarea></div><div class="form-error" id="imageEditError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" type="submit">Save changes</button></div></form></div>
+    </section></div>`, '#imageEditName');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#imageEditForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget; const submit = form.querySelector('[type="submit"]'); const error = modalRoot.querySelector('#imageEditError');
+    submit.disabled = true; submit.textContent = 'Saving…'; error.hidden = true;
+    try {
+      await sendMutation(`${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`, 'PATCH', {
+        title: form.elements.title.value, description: form.elements.description.value
+      });
+      closeModal(); showToast('Image details updated.');
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject); await showProjectCategory(latestProject, 'images');
+    } catch (saveError) {
+      error.textContent = saveError.message || 'Image details could not be saved.'; error.hidden = false; submit.disabled = false; submit.textContent = 'Save changes';
+    }
+  });
+}
+
+function openImageDelete(project, image) {
+  mountModal(`
+    <div class="modal-backdrop open" data-modal-backdrop><section class="project-modal form-modal" role="dialog" aria-modal="true" aria-labelledby="imageDeleteTitle">
+      <header class="modal-hero"><div class="modal-topline"><div class="breadcrumb">REMOVE IMAGE</div><button class="close-btn" type="button" data-modal-close>×</button></div><div class="modal-project-name" id="imageDeleteTitle" style="margin-top:18px">Move this image out?</div><div class="modal-project-desc">${escapeHtml(image.title)}</div></header>
+      <div class="modal-body"><p class="item-empty">This is a soft delete. The private original image is retained for future recovery.</p><div class="form-error" id="imageDeleteError" hidden></div><div class="modal-actions"><button class="btn light" type="button" data-modal-close>Cancel</button><button class="btn dark" id="confirmImageDelete" type="button">Move to deleted</button></div></div>
+    </section></div>`, '#confirmImageDelete');
+  const backdrop = modalRoot.querySelector('[data-modal-backdrop]');
+  backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
+  modalRoot.querySelectorAll('[data-modal-close]').forEach((button) => button.addEventListener('click', closeModal));
+  modalRoot.querySelector('#confirmImageDelete').addEventListener('click', async (event) => {
+    const button = event.currentTarget; const error = modalRoot.querySelector('#imageDeleteError');
+    button.disabled = true; button.textContent = 'Removing…'; error.hidden = true;
+    try {
+      await sendMutation(`${projectImagesUrl(project)}/${encodeURIComponent(image.id)}`, 'DELETE');
+      closeModal(); showToast('Image moved to deleted items.');
+      await loadProjects();
+      const latestProject = projects.find((item) => item.id === project.id) || project;
+      await openProjectWorkspace(latestProject); await showProjectCategory(latestProject, 'images');
+    } catch (deleteError) {
+      error.textContent = deleteError.message || 'Image could not be removed.'; error.hidden = false; button.disabled = false; button.textContent = 'Move to deleted';
+    }
+  });
 }
 
 function uploadRawDocument(url, file, csrfToken, progressCallback) {

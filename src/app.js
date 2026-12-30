@@ -12,6 +12,7 @@ import authRoutes from './routes/auth.routes.js';
 import projectsRoutes from './routes/projects.routes.js';
 import foldersRoutes from './routes/folders.routes.js';
 import documentsRoutes from './routes/documents.routes.js';
+import imagesRoutes from './routes/images.routes.js';
 import recentDocumentsRoutes from './routes/recent-documents.routes.js';
 import { createSessionMiddleware } from './security/session.js';
 import { csrfProtection } from './middleware/csrf.js';
@@ -66,6 +67,7 @@ export function createApp() {
   app.use('/api/projects', projectsRoutes);
   app.use('/api/projects/:projectId/folders', foldersRoutes);
   app.use('/api/projects', documentsRoutes);
+  app.use('/api/projects', imagesRoutes);
   app.use('/api/documents/recent', recentDocumentsRoutes);
 
   app.use(notFoundHandler);
